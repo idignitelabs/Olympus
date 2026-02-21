@@ -1,0 +1,61 @@
+squad:
+  name: cybersecurity
+  version: "1.0.0"
+  description: "Cybersecurity squad — offensive, defensive, AppSec, governance, and team building"
+  department: security
+  created: "2026-02-21"
+  author: "@squad-creator"
+
+  agents:
+    - id: cyber-chief
+      role: "Cybersecurity Chief & Orchestrator"
+      file: "agents/cyber-chief.md"
+      status: active
+
+  specialists:
+    - id: georgia-weidman
+      role: "Offensive Security / Pentesting"
+      tier: 1
+    - id: peter-kim
+      role: "Red Team / Attack Surface"
+      tier: 1
+    - id: jim-manico
+      role: "Application Security"
+      tier: 1
+    - id: chris-sanders
+      role: "Defensive Security / Blue Team"
+      tier: 1
+    - id: omar-santos
+      role: "Security Program & Governance"
+      tier: 1
+    - id: marcus-carey
+      role: "Security Team Building & Career"
+      tier: 1
+
+  structure:
+    agents_dir: "agents/"
+    tasks_dir: "tasks/"
+    checklists_dir: "checklists/"
+    data_dir: "data/"
+
+  collaboration:
+    internal:
+      - "cyber-chief triages and routes to appropriate specialist"
+      - "georgia-weidman (pentest) findings feed into jim-manico (AppSec) fixes"
+      - "chris-sanders (blue team) uses peter-kim (red team) findings for detection rules"
+    external:
+      - "→ @dev for security fix implementation"
+      - "→ @devops for infrastructure hardening"
+      - "→ legal-chief for compliance requirements"
+
+  routing_keywords:
+    - "security"
+    - "pentest"
+    - "vulnerability"
+    - "red team"
+    - "blue team"
+    - "AppSec"
+    - "OWASP"
+    - "incident response"
+    - "compliance"
+    - "threat hunting"

@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ignite OS — Organization Dashboard</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #09090b;
+    --bg-secondary: #18181b;
+    --bg-card: #1c1c21;
+    --bg-card-hover: #27272a;
+    --bg-input: #27272a;
+    --bg-accent: #3f3f46;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --border: #27272a;
+    --border-hover: #3f3f46;
+    --brand: #f97316;
+    --brand-light: #fb923c;
+    --brand-dim: rgba(249,115,22,0.15);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.15);
+    --yellow: #eab308;
+    --yellow-dim: rgba(234,179,8,0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.15);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.15);
+    --purple: #a855f7;
+    --purple-dim: rgba(168,85,247,0.15);
+    --cyan: #06b6d4;
+    --cyan-dim: rgba(6,182,212,0.15);
+    --pink: #ec4899;
+    --pink-dim: rgba(236,72,153,0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-lg: 0 4px 20px rgba(0,0,0,0.5);
+    --transition: 0.2s ease;
+    --sidebar-width: 260px;
+    --header-height: 56px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.5;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform var(--transition);
+  }
+
+  .sidebar-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--header-height);
+  }
+
+  .sidebar-logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--brand), #ea580c);
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: white;
+  }
+
+  .sidebar-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .sidebar-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 12px 8px;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    margin-bottom: 20px;
+  }
+
+  .nav-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 12px;
+    margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: all var(--transition);
+    user-select: none;
+  }
+
+  .nav-item:hover {
+    background: var(--bg-accent);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    background: var(--brand-dim);
+    color: var(--brand-light);
+  }
+
+  .nav-item svg {
+    width: 18px; height: 18px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  .nav-item.active svg { opacity: 1; }
+
+  .nav-badge {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--bg-accent);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .nav-item.active .nav-badge {
+    background: var(--brand-dim);
+    color: var(--brand-light);
+  }
+
+  .sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .user-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .user-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* ===== MAIN ===== */
+  .main {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    height: var(--header-height);
+    background: rgba(9,9,11,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    z-index: 50;
+  }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    flex: 1;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-xs);
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: var(--brand);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--brand-light); }
+
+  .btn-secondary {
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    background: var(--bg-accent);
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 7px 10px;
+  }
+  .btn-ghost:hover {
+    background: var(--bg-input);
+    color: var(--text-primary);
+  }
+
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ===== CONTENT ===== */
+  .content {
+    padding: 24px;
+    max-width: 1400px;
+  }
+
+  .page-section {
+    display: none;
+  }
+
+  .page-section.active {
+    display: block;
+  }
+
+  /* ===== OVERVIEW SECTION ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: all var(--transition);
+  }
+
+  .stat-card:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-card-hover);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-change {
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-change.positive { color: var(--green); }
+  .stat-change.neutral { color: var(--text-muted); }
+
+  /* ===== DEPARTMENT CARDS ===== */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .section-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .dept-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .dept-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dept-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--dept-color, var(--brand));
+  }
+
+  .dept-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dept-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .dept-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .dept-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 10px;
+  }
+
+  .status-operational {
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .status-bootstrapping {
+    background: var(--yellow-dim);
+    color: var(--yellow);
+  }
+
+  .status-planning {
+    background: var(--blue-dim);
+    color: var(--blue);
+  }
+
+  .dept-name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .dept-mission {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dept-agents-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .agent-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .chip-existing { background: var(--blue-dim); color: var(--blue); }
+  .chip-squad { background: var(--purple-dim); color: var(--purple); }
+  .chip-new { background: var(--cyan-dim); color: var(--cyan); }
+  .chip-director { background: var(--brand-dim); color: var(--brand-light); }
+
+  .dept-metrics {
+    display: flex;
+    gap: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .dept-metric {
+    flex: 1;
+    text-align: center;
+  }
+
+  .dept-metric-value {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .dept-metric-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  /* ===== ORG CHART ===== */
+  .org-chart {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 32px;
+    overflow-x: auto;
+  }
+
+  .org-tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .org-level {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    position: relative;
+    width: 100%;
+  }
+
+  .org-connector {
+    height: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+
+  .org-connector::after {
+    content: '';
+    width: 2px;
+    height: 100%;
+    background: var(--border-hover);
+  }
+
+  .org-branch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .org-branches {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    position: relative;
+  }
+
+  .org-branches::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 2px;
+    background: var(--border-hover);
+  }
+
+  .org-node {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    text-align: center;
+    min-width: 130px;
+    transition: all var(--transition);
+    cursor: pointer;
+  }
+
+  .org-node:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+  }
+
+  .org-node.tier-1 {
+    border-color: var(--brand);
+    background: var(--brand-dim);
+  }
+
+  .org-node.tier-2 {
+    border-color: var(--purple);
+    background: var(--purple-dim);
+  }
+
+  .org-node.tier-2.planned {
+    border-style: dashed;
+    opacity: 0.7;
+  }
+
+  .org-node.tier-3 {
+    border-color: var(--blue);
+    background: var(--blue-dim);
+  }
+
+  .org-node.tier-squad {
+    border-color: var(--purple);
+    background: var(--purple-dim);
+    border-style: dashed;
+  }
+
+  .org-node-name {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .org-node-role {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .org-node-tier {
+    font-size: 9px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  .tier-1-badge { background: var(--brand-dim); color: var(--brand-light); }
+  .tier-2-badge { background: var(--purple-dim); color: var(--purple); }
+  .tier-3-badge { background: var(--blue-dim); color: var(--blue); }
+
+  /* ===== ROUTING SIMULATOR ===== */
+  .routing-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .routing-input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .routing-input {
+    flex: 1;
+    padding: 10px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: all var(--transition);
+  }
+
+  .routing-input:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-dim);
+  }
+
+  .routing-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .routing-result {
+    display: none;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .routing-result.visible { display: block; }
+
+  .routing-path {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .routing-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: 13px;
+    font-weight: 500;
+    animation: fadeSlideIn 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .routing-arrow {
+    color: var(--text-muted);
+    font-size: 16px;
+    animation: fadeSlideIn 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  .routing-detail {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .routing-keywords {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .keyword-tag {
+    padding: 2px 8px;
+    background: var(--brand-dim);
+    color: var(--brand-light);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .confidence-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .confidence-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-accent);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .confidence-label {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* ===== AGENTS TABLE ===== */
+  .agents-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .agents-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .filter-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-input);
+    padding: 3px;
+    border-radius: var(--radius-xs);
+  }
+
+  .filter-tab {
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all var(--transition);
+    border: none;
+    background: none;
+    font-family: inherit;
+  }
+
+  .filter-tab:hover { color: var(--text-secondary); }
+  .filter-tab.active {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow);
+  }
+
+  .agents-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .agents-table th {
+    padding: 10px 20px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .agents-table td {
+    padding: 12px 20px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition);
+  }
+
+  .agents-table tr:hover td {
+    background: var(--bg-card-hover);
+  }
+
+  .agents-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .agent-name {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .agent-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-active { background: var(--green); }
+  .dot-planned { background: var(--yellow); }
+  .dot-inactive { background: var(--text-muted); }
+
+  .source-badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ===== DEPARTMENT DETAIL (Modal/Panel) ===== */
+  .detail-panel {
+    display: none;
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 520px;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border);
+    z-index: 200;
+    overflow-y: auto;
+    box-shadow: -8px 0 30px rgba(0,0,0,0.4);
+    animation: slideIn 0.25s ease;
+  }
+
+  .detail-panel.visible { display: block; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+
+  .detail-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 199;
+  }
+
+  .detail-backdrop.visible {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .detail-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg-secondary);
+    z-index: 1;
+  }
+
+  .detail-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all var(--transition);
+  }
+
+  .detail-close:hover {
+    color: var(--text-primary);
+    background: var(--bg-accent);
+  }
+
+  .detail-body {
+    padding: 24px;
+  }
+
+  .detail-section {
+    margin-bottom: 24px;
+  }
+
+  .detail-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .detail-agent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detail-agent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    transition: all var(--transition);
+  }
+
+  .detail-agent-item:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-card-hover);
+  }
+
+  .detail-agent-info {
+    flex: 1;
+  }
+
+  .detail-agent-name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .detail-agent-role {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ===== SCORECARD ===== */
+  .scorecard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .score-card {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+  }
+
+  .score-card-value {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .score-card-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .health-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+  }
+
+  .health-ring {
+    width: 64px;
+    height: 64px;
+    position: relative;
+  }
+
+  .health-ring svg {
+    transform: rotate(-90deg);
+    width: 64px;
+    height: 64px;
+  }
+
+  .health-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .health-info { text-align: left; }
+
+  .rocks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rock-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: 13px;
+  }
+
+  .rock-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .rock-name { flex: 1; font-weight: 500; }
+  .rock-owner { font-size: 11px; color: var(--text-muted); }
+
+  /* ===== ROUTING MAP ===== */
+  .routing-map {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .keyword-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 16px 0;
+  }
+
+  .cloud-keyword {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    border: 1px solid transparent;
+  }
+
+  .cloud-keyword:hover {
+    transform: scale(1.1);
+    border-color: currentColor;
+  }
+
+  /* ===== META AGENTS ===== */
+  .meta-agents {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .meta-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    transition: all var(--transition);
+  }
+
+  .meta-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+
+  .meta-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .meta-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .meta-role {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1200px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .dept-grid { grid-template-columns: repeat(2, 1fr); }
+    .meta-agents { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .dept-grid { grid-template-columns: 1fr; }
+    .meta-agents { grid-template-columns: 1fr; }
+    .detail-panel { width: 100%; }
+  }
+
+  /* ===== UTILITIES ===== */
+  .text-green { color: var(--green); }
+  .text-yellow { color: var(--yellow); }
+  .text-red { color: var(--red); }
+  .text-blue { color: var(--blue); }
+  .text-purple { color: var(--purple); }
+  .text-brand { color: var(--brand); }
+  .text-muted { color: var(--text-muted); }
+
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-24 { margin-top: 24px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+
+  /* ===== TIER LEGEND ===== */
+  .tier-legend {
+    display: flex;
+    gap: 16px;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-accent); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* ===== KPI PAGE ===== */
+  .kpi-dept-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .kpi-dept-tab {
+    padding: 6px 14px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    transition: all var(--transition);
+    font-family: inherit;
+  }
+
+  .kpi-dept-tab:hover { color: var(--text-secondary); border-color: var(--border-hover); }
+  .kpi-dept-tab.active { background: var(--brand-dim); color: var(--brand-light); border-color: var(--brand); }
+
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    margin-bottom: 8px;
+    transition: all var(--transition);
+  }
+
+  .metric-row:hover { border-color: var(--border-hover); }
+
+  .metric-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .metric-target { font-size: 12px; color: var(--text-muted); min-width: 80px; text-align: right; }
+  .metric-actual { font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+
+  .metric-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">IO</div>
+    <div>
+      <div class="sidebar-title">Ignite OS</div>
+      <div class="sidebar-subtitle">Organization v1.1.0</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Overview</div>
+      <div class="nav-item active" onclick="showPage('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('orgchart')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 0a3 3 0 100 6m0-6a3 3 0 110 6m0 0v4m-7 0h14"/><circle cx="5" cy="20" r="2"/><circle cx="19" cy="20" r="2"/><circle cx="12" cy="20" r="2"/></svg>
+        Org Chart
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Departments</div>
+      <div class="nav-item" onclick="showPage('departments')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Departments
+        <span class="nav-badge">6</span>
+      </div>
+      <div class="nav-item" onclick="showPage('agents')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Agents
+        <span class="nav-badge">24</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Operations</div>
+      <div class="nav-item" onclick="showPage('routing')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Routing
+      </div>
+      <div class="nav-item" onclick="showPage('kpis')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        KPIs & Scorecard
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">System</div>
+      <div class="nav-item" onclick="showPage('config')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Configuration
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-avatar">N</div>
+    <div class="user-info">
+      <div class="user-name">Nicolas</div>
+      <div class="user-role">@org-master</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main">
+  <header class="header">
+    <div class="header-title" id="page-title">Organization Dashboard</div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="showPage('routing')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Route Request
+      </button>
+      <button class="btn btn-primary" onclick="alert('This would open the Create Department workflow (TASK-ORG-004)')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Department
+      </button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ===== OVERVIEW PAGE ===== -->
+    <div class="page-section active" id="page-overview">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+            Departments
+          </div>
+          <div class="stat-value">6</div>
+          <div class="stat-change neutral">2 operational, 2 bootstrapping, 2 planning</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            Active Agents
+          </div>
+          <div class="stat-value">24</div>
+          <div class="stat-change positive">+11 squad agents integrated</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 2v6m0 0a3 3 0 100 6m0-6a3 3 0 110 6"/></svg>
+            Directors
+          </div>
+          <div class="stat-value">4</div>
+          <div class="stat-change neutral">tech, sales, finance, people (planned)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Infrastructure
+          </div>
+          <div class="stat-value" style="color: var(--green)">100%</div>
+          <div class="stat-change positive">25/25 files complete</div>
+        </div>
+      </div>
+
+      <!-- Department Cards -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">Departments</div>
+          <div class="section-subtitle">Click a department for details</div>
+        </div>
+      </div>
+
+      <div class="dept-grid" id="dept-grid">
+        <!-- Filled by JS -->
+      </div>
+
+      <!-- Meta Agents -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">Meta Agents</div>
+          <div class="section-subtitle">Organization-level agents outside departments</div>
+        </div>
+      </div>
+
+      <div class="meta-agents">
+        <div class="meta-card">
+          <div class="meta-avatar" style="background: linear-gradient(135deg, var(--brand), #ea580c);">N</div>
+          <div class="meta-name">@oalanicolas</div>
+          <div class="meta-role">AI Business Strategist &mdash; high-level business and AI strategy</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-avatar" style="background: linear-gradient(135deg, var(--blue), var(--purple));">P</div>
+          <div class="meta-name">@pedro-valerio</div>
+          <div class="meta-role">Growth & Revenue Advisor &mdash; growth strategy, monetization</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-avatar" style="background: linear-gradient(135deg, var(--green), var(--cyan));">S</div>
+          <div class="meta-name">@squad-creator</div>
+          <div class="meta-role">Squad Agent Factory &mdash; creates and validates squad agents</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ORG CHART PAGE ===== -->
+    <div class="page-section" id="page-orgchart">
+      <div class="tier-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--brand)"></div> Tier 1 &mdash; Master</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Tier 2 &mdash; Director (planned)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Tier 3 &mdash; Existing</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple); opacity:0.6"></div> Tier 3 &mdash; Squad</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div> Tier 3 &mdash; New (planned)</div>
+      </div>
+
+      <div class="org-chart" id="org-chart-container">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+    <!-- ===== DEPARTMENTS PAGE ===== -->
+    <div class="page-section" id="page-departments">
+      <div class="dept-grid" id="dept-grid-full">
+        <!-- Filled by JS (same cards, bigger) -->
+      </div>
+    </div>
+
+    <!-- ===== AGENTS PAGE ===== -->
+    <div class="page-section" id="page-agents">
+      <div class="agents-section">
+        <div class="agents-header">
+          <div class="section-title">All Agents</div>
+          <div class="filter-tabs">
+            <button class="filter-tab active" onclick="filterAgents('all', this)">All (24)</button>
+            <button class="filter-tab" onclick="filterAgents('existing', this)">Existing (10)</button>
+            <button class="filter-tab" onclick="filterAgents('squad', this)">Squad (11)</button>
+            <button class="filter-tab" onclick="filterAgents('meta', this)">Meta (3)</button>
+          </div>
+        </div>
+        <table class="agents-table">
+          <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Source</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="agents-tbody">
+            <!-- Filled by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== ROUTING PAGE ===== -->
+    <div class="page-section" id="page-routing">
+      <div class="routing-section">
+        <div class="section-title mb-8">Request Routing Simulator</div>
+        <div class="section-subtitle mb-16">Type a request to see how @org-master routes it through the organization</div>
+
+        <div class="routing-input-row">
+          <input type="text" class="routing-input" id="routing-input"
+                 placeholder="e.g. 'I need a security audit on our API' or 'Create a sales proposal'"
+                 onkeydown="if(event.key==='Enter') simulateRouting()">
+          <button class="btn btn-primary" onclick="simulateRouting()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Route
+          </button>
+        </div>
+
+        <div class="routing-result" id="routing-result">
+          <!-- Filled by JS -->
+        </div>
+
+        <div class="mt-24">
+          <div class="section-subtitle mb-8">Try these examples:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="tryExample('I need a security audit on our API endpoints')">Security audit</button>
+            <button class="btn btn-secondary" onclick="tryExample('Create a sales proposal for the new client')">Sales proposal</button>
+            <button class="btn btn-secondary" onclick="tryExample('Analyze our monthly revenue trends')">Revenue analysis</button>
+            <button class="btn btn-secondary" onclick="tryExample('We need to hire a frontend developer')">Hire developer</button>
+            <button class="btn btn-secondary" onclick="tryExample('Design the database schema for the new feature')">Database design</button>
+            <button class="btn btn-secondary" onclick="tryExample('Create a storytelling campaign for our brand')">Brand storytelling</button>
+            <button class="btn btn-secondary" onclick="tryExample('Extract SOPs from our last meeting')">SOP extraction</button>
+            <button class="btn btn-secondary" onclick="tryExample('Review legal compliance for our contracts')">Legal compliance</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyword Cloud -->
+      <div class="routing-map">
+        <div class="section-title mb-8">Routing Keyword Map</div>
+        <div class="section-subtitle mb-16">Keywords colored by department &mdash; click to simulate routing</div>
+        <div class="keyword-cloud" id="keyword-cloud">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== KPIs PAGE ===== -->
+    <div class="page-section" id="page-kpis">
+      <div class="kpi-dept-tabs" id="kpi-tabs">
+        <!-- Filled by JS -->
+      </div>
+
+      <div id="kpi-content">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+    <!-- ===== CONFIG PAGE ===== -->
+    <div class="page-section" id="page-config">
+      <div class="agents-section">
+        <div class="agents-header">
+          <div class="section-title">System Configuration</div>
+          <span class="source-badge" style="background:var(--green-dim);color:var(--green)">v1.0.0</span>
+        </div>
+        <div style="padding:20px;">
+          <div class="detail-section">
+            <div class="detail-section-title">Infrastructure Files (25/25)</div>
+            <div id="config-files"></div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-section-title">Task Registry</div>
+            <div class="rocks-list">
+              <div class="rock-item"><div class="rock-status" style="background:var(--brand)"></div><div class="rock-name">TASK-ORG-001: Route Request</div><div class="rock-owner">@org-master</div></div>
+              <div class="rock-item"><div class="rock-status" style="background:var(--brand)"></div><div class="rock-name">TASK-ORG-002: Define KPIs</div><div class="rock-owner">@org-master</div></div>
+              <div class="rock-item"><div class="rock-status" style="background:var(--brand)"></div><div class="rock-name">TASK-ORG-003: Create Org Agent</div><div class="rock-owner">@squad-creator</div></div>
+              <div class="rock-item"><div class="rock-status" style="background:var(--brand)"></div><div class="rock-name">TASK-ORG-004: Create Department</div><div class="rock-owner">@org-master</div></div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-section-title">Workflow Registry</div>
+            <div class="rocks-list">
+              <div class="rock-item"><div class="rock-status" style="background:var(--purple)"></div><div class="rock-name">WF-ORG-001: Request Routing</div><div class="rock-owner">User request</div></div>
+              <div class="rock-item"><div class="rock-status" style="background:var(--purple)"></div><div class="rock-name">WF-ORG-002: Escalation</div><div class="rock-owner">Issue detected</div></div>
+              <div class="rock-item"><div class="rock-status" style="background:var(--purple)"></div><div class="rock-name">WF-ORG-003: Dept Creation</div><div class="rock-owner">New dept needed</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ===== DETAIL PANEL ===== -->
+<div class="detail-backdrop" id="detail-backdrop" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <div class="section-title" id="detail-title">Department</div>
+    <button class="detail-close" onclick="closeDetail()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="detail-body" id="detail-body">
+    <!-- Filled by JS -->
+  </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// ========== DATA ==========
+const departments = [
+  {
+    id: 'tech', name: 'Technology', icon: '&#x2699;', color: '#3b82f6',
+    mission: 'Build, maintain, and evolve the technical systems that power the business',
+    status: 'bootstrapping',
+    existing: [
+      { id: 'dev', role: 'Full Stack Developer' },
+      { id: 'architect', role: 'System Architect' },
+      { id: 'data-engineer', role: 'Data Engineer' },
+      { id: 'devops', role: 'DevOps Engineer' },
+      { id: 'qa', role: 'Quality Assurance' },
+      { id: 'ux-design-expert', role: 'UX Design Expert' }
+    ],
+    squad: [
+      { id: 'cyber-chief', role: 'Cybersecurity' },
+      { id: 'db-sage', role: 'Database Architecture' },
+      { id: 'design-system', role: 'Design System' },
+      { id: 'tools-orchestrator', role: 'Tools & MCP' }
+    ],
+    new: [],
+    director: { id: 'tech-director', status: 'planned', reason: '10 agents with diverse cross-domains' },
+    keywords: ['code','develop','build','implement','debug','fix bug','refactor','test','deploy','architecture','database','API','frontend','backend','CI/CD','git','security','pentest','design tokens','MCP','tools'],
+    kpis: {
+      rocks: [
+        { name: 'Achieve 95% test coverage on core modules', owner: '@qa', status: 'on_track' },
+        { name: 'Implement CI/CD pipeline v2', owner: '@devops', status: 'on_track' },
+        { name: 'Complete security audit', owner: '@cyber-chief', status: 'at_risk' },
+        { name: 'Design system component library', owner: '@design-system', status: 'on_track' },
+      ],
+      weekly: [
+        { name: 'Sprint velocity', target: '40 pts', actual: '38', status: 'yellow' },
+        { name: 'Code quality score', target: '95%', actual: '97%', status: 'green' },
+        { name: 'Bug escape rate', target: '<3', actual: '1', status: 'green' },
+        { name: 'Deploy frequency', target: '5/wk', actual: '6', status: 'green' },
+        { name: 'PR review time', target: '<4h', actual: '3.2h', status: 'green' },
+      ],
+      health: 8.2
+    }
+  },
+  {
+    id: 'strategy', name: 'Strategy', icon: '&#x1F3AF;', color: '#a855f7',
+    mission: 'Define what to build, why to build it, and in what order',
+    status: 'bootstrapping',
+    existing: [
+      { id: 'pm', role: 'Product Manager' },
+      { id: 'po', role: 'Product Owner' },
+      { id: 'analyst', role: 'Business Analyst' }
+    ],
+    squad: [
+      { id: 'data-chief', role: 'Data Strategy & BI' },
+      { id: 'design-chief', role: 'Design Direction' }
+    ],
+    new: [],
+    director: null,
+    keywords: ['product','feature','requirement','PRD','roadmap','prioritize','backlog','user story','acceptance criteria','market research','data strategy','BI','analytics','design direction'],
+    kpis: {
+      rocks: [
+        { name: 'Deliver 90% of planned stories', owner: '@pm', status: 'on_track' },
+        { name: 'Reduce requirements change rate to <10%', owner: '@po', status: 'on_track' },
+        { name: 'Implement data-driven decision framework', owner: '@data-chief', status: 'at_risk' },
+      ],
+      weekly: [
+        { name: 'Stories delivered vs planned', target: '90%', actual: '88%', status: 'yellow' },
+        { name: 'Requirements change rate', target: '<10%', actual: '8%', status: 'green' },
+        { name: 'Backlog health', target: '>80%', actual: '85%', status: 'green' },
+        { name: 'Stakeholder satisfaction', target: '4.5/5', actual: '4.3', status: 'yellow' },
+      ],
+      health: 7.5
+    }
+  },
+  {
+    id: 'sales', name: 'Sales', icon: '&#x1F4B0;', color: '#22c55e',
+    mission: 'Acquire customers, grow revenue, and retain existing clients',
+    status: 'planning',
+    existing: [],
+    squad: [
+      { id: 'copy-chief', role: 'Sales Copywriting' },
+      { id: 'story-chief', role: 'Brand Storytelling' },
+      { id: 'traffic-masters', role: 'Paid Traffic' }
+    ],
+    new: [
+      { id: 'sales-strategist', role: 'Sales Strategy', priority: 'high' },
+      { id: 'crm-specialist', role: 'CRM Management', priority: 'medium' },
+    ],
+    director: { id: 'sales-director', status: 'planned', reason: '5+ agents, complex workflows' },
+    keywords: ['sales','sell','lead','prospect','client','customer','revenue','pricing','proposal','close','deal','CRM','pipeline','copy','storytelling','ads','traffic','ROI'],
+    kpis: {
+      rocks: [
+        { name: 'Establish sales pipeline', owner: '@sales-strategist', status: 'at_risk' },
+        { name: 'Launch first ad campaign', owner: '@traffic-masters', status: 'on_track' },
+        { name: 'Create sales page copy', owner: '@copy-chief', status: 'on_track' },
+      ],
+      weekly: [
+        { name: 'New leads per week', target: '20', actual: '--', status: 'gray' },
+        { name: 'Conversion rate', target: '5%', actual: '--', status: 'gray' },
+        { name: 'MRR growth', target: '10%', actual: '--', status: 'gray' },
+      ],
+      health: 0
+    }
+  },
+  {
+    id: 'operations', name: 'Operations', icon: '&#x2699;', color: '#eab308',
+    mission: 'Ensure efficient delivery of projects and smooth organizational processes',
+    status: 'bootstrapping',
+    existing: [
+      { id: 'sm', role: 'Scrum Master' },
+      { id: 'qa', role: 'Quality Assurance (shared)' }
+    ],
+    squad: [
+      { id: 'sop-extractor', role: 'SOP Extraction' }
+    ],
+    new: [
+      { id: 'project-manager', role: 'Project Manager', priority: 'medium' },
+    ],
+    director: null,
+    keywords: ['project','timeline','deadline','sprint','ceremony','standup','retrospective','resource','capacity','delivery','process','SOP','efficiency','SOP extraction','documentation'],
+    kpis: {
+      rocks: [
+        { name: 'On-time delivery rate >90%', owner: '@sm', status: 'on_track' },
+        { name: 'Document top 10 SOPs', owner: '@sop-extractor', status: 'at_risk' },
+        { name: 'Improve sprint accuracy to 85%', owner: '@sm', status: 'on_track' },
+      ],
+      weekly: [
+        { name: 'On-time delivery rate', target: '90%', actual: '87%', status: 'yellow' },
+        { name: 'Sprint burndown accuracy', target: '85%', actual: '82%', status: 'yellow' },
+        { name: 'Process compliance', target: '95%', actual: '93%', status: 'yellow' },
+      ],
+      health: 6.8
+    }
+  },
+  {
+    id: 'finance', name: 'Finance', icon: '&#x1F4CA;', color: '#06b6d4',
+    mission: 'Maintain financial health and support strategic decisions with data',
+    status: 'planning',
+    existing: [],
+    squad: [],
+    new: [
+      { id: 'finance-analyst', role: 'Financial Analyst', priority: 'high' },
+      { id: 'controller', role: 'Controller', priority: 'medium' },
+      { id: 'budget-planner', role: 'Budget Planner', priority: 'medium' },
+    ],
+    director: { id: 'finance-director', status: 'planned', reason: '3+ agents, complex workflows' },
+    keywords: ['finance','money','budget','revenue','expense','cost','profit','cash flow','P&L','forecast','tax','invoice','billing','accounting'],
+    kpis: {
+      rocks: [
+        { name: 'Set up financial reporting', owner: '@finance-analyst', status: 'at_risk' },
+        { name: 'Create budget framework', owner: '@budget-planner', status: 'at_risk' },
+      ],
+      weekly: [
+        { name: 'Revenue vs target', target: '100%', actual: '--', status: 'gray' },
+        { name: 'Budget variance', target: '<5%', actual: '--', status: 'gray' },
+      ],
+      health: 0
+    }
+  },
+  {
+    id: 'people', name: 'People', icon: '&#x1F465;', color: '#ec4899',
+    mission: 'Attract, develop, and retain the right people to drive organizational success',
+    status: 'planning',
+    existing: [],
+    squad: [
+      { id: 'legal-chief', role: 'Legal & Compliance' }
+    ],
+    new: [
+      { id: 'recruiter', role: 'Recruiter', priority: 'high' },
+      { id: 'people-ops', role: 'People Ops', priority: 'medium' },
+      { id: 'talent-developer', role: 'Talent Development', priority: 'medium' },
+    ],
+    director: { id: 'people-director', status: 'planned', reason: '4+ agents, complex workflows' },
+    keywords: ['hire','hiring','recruit','onboard','training','performance review','compensation','salary','benefits','culture','engagement','HR','legal','compliance','contracts'],
+    kpis: {
+      rocks: [
+        { name: 'Define hiring pipeline', owner: '@recruiter', status: 'at_risk' },
+        { name: 'Legal compliance framework', owner: '@legal-chief', status: 'on_track' },
+      ],
+      weekly: [
+        { name: 'Time to hire', target: '<30d', actual: '--', status: 'gray' },
+        { name: 'Employee satisfaction', target: '4.5/5', actual: '--', status: 'gray' },
+      ],
+      health: 0
+    }
+  }
+];
+
+const infraFiles = [
+  { part: 1, name: 'README.md', path: 'org/README.md' },
+  { part: 1, name: 'org-constitution.md', path: 'org/org-constitution.md' },
+  { part: 1, name: 'eos-framework.md', path: 'org/data/eos-framework.md' },
+  { part: 1, name: 'department-definitions.md', path: 'org/data/department-definitions.md' },
+  { part: 1, name: 'org-tier-system.md', path: 'org/data/org-tier-system.md' },
+  { part: 1, name: 'communication-protocols.md', path: 'org/data/communication-protocols.md' },
+  { part: 2, name: 'org-agent-schema.yaml', path: 'org/schemas/org-agent-schema.yaml' },
+  { part: 2, name: 'department-schema.yaml', path: 'org/schemas/department-schema.yaml' },
+  { part: 2, name: 'kpi-scorecard-schema.yaml', path: 'org/schemas/kpi-scorecard-schema.yaml' },
+  { part: 3, name: 'org-agent-template.md', path: 'org/templates/org-agent-template.md' },
+  { part: 3, name: 'department-orchestrator-template.md', path: 'org/templates/department-orchestrator-template.md' },
+  { part: 3, name: 'kpi-scorecard-template.md', path: 'org/templates/kpi-scorecard-template.md' },
+  { part: 3, name: 'task-workflow-template.md', path: 'org/templates/task-workflow-template.md' },
+  { part: 3, name: 'process-sop-template.md', path: 'org/templates/process-sop-template.md' },
+  { part: 4, name: 'org-agent-quality-gate.md', path: 'org/checklists/org-agent-quality-gate.md' },
+  { part: 4, name: 'department-readiness-checklist.md', path: 'org/checklists/department-readiness-checklist.md' },
+  { part: 4, name: 'kpi-alignment-checklist.md', path: 'org/checklists/kpi-alignment-checklist.md' },
+  { part: 5, name: 'org-config.yaml', path: 'org/org-config.yaml' },
+  { part: 5, name: 'route-request.md', path: 'org/tasks/route-request.md' },
+  { part: 5, name: 'define-kpis.md', path: 'org/tasks/define-kpis.md' },
+  { part: 5, name: 'create-org-agent.md', path: 'org/tasks/create-org-agent.md' },
+  { part: 5, name: 'create-department.md', path: 'org/tasks/create-department.md' },
+  { part: 5, name: 'org-request-routing.yaml', path: 'org/workflows/org-request-routing.yaml' },
+  { part: 5, name: 'escalation-workflow.yaml', path: 'org/workflows/escalation-workflow.yaml' },
+  { part: 5, name: 'department-creation-workflow.yaml', path: 'org/workflows/department-creation-workflow.yaml' },
+];
+
+// ========== PAGE NAVIGATION ==========
+function showPage(page) {
+  document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+
+  const titles = {
+    overview: 'Organization Dashboard',
+    orgchart: 'Organization Chart',
+    departments: 'Departments',
+    agents: 'Agent Roster',
+    routing: 'Request Routing',
+    kpis: 'KPIs & Scorecard',
+    config: 'System Configuration'
+  };
+  document.getElementById('page-title').textContent = titles[page] || 'Dashboard';
+
+  // Highlight nav
+  const navItems = document.querySelectorAll('.nav-item');
+  const navMap = { overview: 0, orgchart: 1, departments: 2, agents: 3, routing: 4, kpis: 5, config: 6 };
+  if (navMap[page] !== undefined) navItems[navMap[page]].classList.add('active');
+}
+
+// ========== DEPARTMENT CARDS ==========
+function renderDeptCards(containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = departments.map(d => {
+    const totalAgents = d.existing.length + d.squad.length + d.new.length + (d.director ? 1 : 0);
+    const statusClass = d.status === 'planning' ? 'status-planning' : d.status === 'bootstrapping' ? 'status-bootstrapping' : 'status-operational';
+    const statusLabel = d.status.charAt(0).toUpperCase() + d.status.slice(1);
+
+    return `
+      <div class="dept-card" style="--dept-color:${d.color}" onclick="openDeptDetail('${d.id}')">
+        <div class="dept-card-header">
+          <div class="dept-icon" style="background:${d.color}20;color:${d.color}">${d.icon}</div>
+          <span class="dept-status ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="dept-name">${d.name}</div>
+        <div class="dept-mission">${d.mission}</div>
+        <div class="dept-agents-row">
+          ${d.existing.length ? `<span class="agent-chip chip-existing">${d.existing.length} existing</span>` : ''}
+          ${d.squad.length ? `<span class="agent-chip chip-squad">${d.squad.length} squad</span>` : ''}
+          ${d.new.length ? `<span class="agent-chip chip-new">${d.new.length} new</span>` : ''}
+          ${d.director ? `<span class="agent-chip chip-director">director</span>` : ''}
+        </div>
+        <div class="dept-metrics">
+          <div class="dept-metric">
+            <div class="dept-metric-value">${totalAgents}</div>
+            <div class="dept-metric-label">Agents</div>
+          </div>
+          <div class="dept-metric">
+            <div class="dept-metric-value">${d.keywords.length}</div>
+            <div class="dept-metric-label">Keywords</div>
+          </div>
+          <div class="dept-metric">
+            <div class="dept-metric-value" style="color:${d.kpis.health >= 7 ? 'var(--green)' : d.kpis.health >= 5 ? 'var(--yellow)' : d.kpis.health > 0 ? 'var(--red)' : 'var(--text-muted)'}">${d.kpis.health > 0 ? d.kpis.health.toFixed(1) : '--'}</div>
+            <div class="dept-metric-label">Health</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ========== DEPARTMENT DETAIL PANEL ==========
+function openDeptDetail(deptId) {
+  const d = departments.find(x => x.id === deptId);
+  if (!d) return;
+
+  document.getElementById('detail-title').textContent = d.name + ' Department';
+
+  const healthColor = d.kpis.health >= 7 ? 'var(--green)' : d.kpis.health >= 5 ? 'var(--yellow)' : d.kpis.health > 0 ? 'var(--red)' : 'var(--text-muted)';
+  const healthPct = d.kpis.health > 0 ? (d.kpis.health / 10 * 100) : 0;
+  const circumference = 2 * Math.PI * 26;
+  const offset = circumference - (healthPct / 100) * circumference;
+
+  let html = `
+    <div class="detail-section">
+      <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:8px">${d.mission}</div>
+      <span class="dept-status ${d.status === 'planning' ? 'status-planning' : d.status === 'bootstrapping' ? 'status-bootstrapping' : 'status-operational'}">${d.status}</span>
+      ${d.director ? `<span class="source-badge" style="background:var(--brand-dim);color:var(--brand-light);margin-left:8px">Director: @${d.director.id}</span>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <div class="health-score">
+        <div class="health-ring">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="var(--bg-accent)" stroke-width="5"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="${healthColor}" stroke-width="5"
+              stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+          </svg>
+          <div class="health-ring-text" style="color:${healthColor}">${d.kpis.health > 0 ? d.kpis.health.toFixed(1) : '--'}</div>
+        </div>
+        <div class="health-info">
+          <div style="font-size:14px;font-weight:600">Health Score</div>
+          <div style="font-size:12px;color:var(--text-muted)">${d.kpis.health >= 7 ? 'Healthy' : d.kpis.health >= 5 ? 'Needs attention' : d.kpis.health > 0 ? 'Critical' : 'Not yet measured'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Agents
+  const allAgents = [
+    ...d.existing.map(a => ({...a, source: 'existing'})),
+    ...d.squad.map(a => ({...a, source: 'squad'})),
+    ...d.new.map(a => ({...a, source: 'new'})),
+  ];
+  if (d.director) allAgents.unshift({ id: d.director.id, role: 'Department Director', source: 'director' });
+
+  html += `<div class="detail-section">
+    <div class="detail-section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      Agents (${allAgents.length})
+    </div>
+    <div class="detail-agent-list">
+      ${allAgents.map(a => `
+        <div class="detail-agent-item">
+          <div class="agent-dot ${a.source === 'new' ? 'dot-planned' : 'dot-active'}"></div>
+          <div class="detail-agent-info">
+            <div class="detail-agent-name">@${a.id}</div>
+            <div class="detail-agent-role">${a.role}</div>
+          </div>
+          <span class="source-badge ${a.source === 'existing' ? 'chip-existing' : a.source === 'squad' ? 'chip-squad' : a.source === 'director' ? 'chip-director' : 'chip-new'}">${a.source}</span>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  // Rocks
+  html += `<div class="detail-section">
+    <div class="detail-section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/></svg>
+      Quarterly Rocks
+    </div>
+    <div class="rocks-list">
+      ${d.kpis.rocks.map(r => `
+        <div class="rock-item">
+          <div class="rock-status" style="background:${r.status === 'on_track' ? 'var(--green)' : r.status === 'at_risk' ? 'var(--yellow)' : 'var(--red)'}"></div>
+          <div class="rock-name">${r.name}</div>
+          <div class="rock-owner">${r.owner}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  // Keywords
+  html += `<div class="detail-section">
+    <div class="detail-section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Routing Keywords
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      ${d.keywords.map(k => `<span class="keyword-tag">${k}</span>`).join('')}
+    </div>
+  </div>`;
+
+  document.getElementById('detail-body').innerHTML = html;
+  document.getElementById('detail-panel').classList.add('visible');
+  document.getElementById('detail-backdrop').classList.add('visible');
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('visible');
+  document.getElementById('detail-backdrop').classList.remove('visible');
+}
+
+// ========== AGENTS TABLE ==========
+function renderAgentsTable(filter) {
+  const tbody = document.getElementById('agents-tbody');
+  let rows = [];
+
+  departments.forEach(d => {
+    if (filter === 'all' || filter === 'existing') {
+      d.existing.forEach(a => rows.push({ ...a, dept: d.name, deptColor: d.color, source: 'existing', status: 'active' }));
+    }
+    if (filter === 'all' || filter === 'squad') {
+      d.squad.forEach(a => rows.push({ ...a, dept: d.name, deptColor: d.color, source: 'squad', status: 'active' }));
+    }
+    if (filter === 'all') {
+      d.new.forEach(a => rows.push({ ...a, dept: d.name, deptColor: d.color, source: 'new (planned)', status: 'planned' }));
+    }
+  });
+
+  if (filter === 'all' || filter === 'meta') {
+    rows.push({ id: 'oalanicolas', role: 'AI Business Strategist', dept: 'Meta', deptColor: '#f97316', source: 'meta', status: 'active' });
+    rows.push({ id: 'pedro-valerio', role: 'Growth & Revenue Advisor', dept: 'Meta', deptColor: '#f97316', source: 'meta', status: 'active' });
+    rows.push({ id: 'squad-creator', role: 'Squad Agent Factory', dept: 'Meta', deptColor: '#f97316', source: 'meta', status: 'active' });
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const sourceClass = r.source === 'existing' ? 'chip-existing' : r.source === 'squad' ? 'chip-squad' : r.source === 'meta' ? 'chip-director' : 'chip-new';
+    return `
+      <tr>
+        <td><div class="agent-name"><div class="agent-dot ${r.status === 'active' ? 'dot-active' : 'dot-planned'}"></div>@${r.id}</div></td>
+        <td style="color:var(--text-secondary)">${r.role}</td>
+        <td><span style="color:${r.deptColor}">${r.dept}</span></td>
+        <td><span class="source-badge ${sourceClass}">${r.source}</span></td>
+        <td><span class="source-badge" style="background:${r.status === 'active' ? 'var(--green-dim)' : 'var(--yellow-dim)'};color:${r.status === 'active' ? 'var(--green)' : 'var(--yellow)'}">${r.status}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterAgents(filter, btn) {
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderAgentsTable(filter);
+}
+
+// ========== ROUTING SIMULATOR ==========
+function simulateRouting() {
+  const input = document.getElementById('routing-input').value.trim();
+  if (!input) return;
+
+  const results = departments.map(d => {
+    const lowerInput = input.toLowerCase();
+    const matched = d.keywords.filter(k => lowerInput.includes(k.toLowerCase()));
+    const confidence = Math.min(matched.length / 5, 1.0);
+    return { dept: d, matched, confidence };
+  }).filter(r => r.confidence > 0).sort((a, b) => b.confidence - a.confidence);
+
+  const resultEl = document.getElementById('routing-result');
+
+  if (results.length === 0) {
+    resultEl.innerHTML = `
+      <div style="text-align:center;padding:20px;">
+        <div style="font-size:24px;margin-bottom:8px">&#x1F914;</div>
+        <div style="font-weight:600;margin-bottom:4px">No department match</div>
+        <div style="font-size:13px;color:var(--text-muted)">Try adding more context or specific keywords to your request.</div>
+      </div>
+    `;
+    resultEl.classList.add('visible');
+    return;
+  }
+
+  const best = results[0];
+  const hasDirector = best.dept.director !== null;
+  const allAgents = [...best.dept.existing, ...best.dept.squad, ...best.dept.new];
+  const bestAgent = allAgents.find(a =>
+    best.matched.some(k => a.role.toLowerCase().includes(k.toLowerCase()))
+  ) || allAgents[0];
+
+  let pathHtml = `
+    <div class="routing-step" style="animation-delay:0.0s;border-color:var(--text-muted)">
+      <div class="agent-dot dot-active"></div> User Request
+    </div>
+    <div class="routing-arrow" style="animation-delay:0.1s">&#x2192;</div>
+    <div class="routing-step" style="animation-delay:0.2s;border-color:var(--brand)">
+      <div class="agent-dot" style="background:var(--brand)"></div> @org-master
+    </div>
+    <div class="routing-arrow" style="animation-delay:0.3s">&#x2192;</div>
+    <div class="routing-step" style="animation-delay:0.4s;border-color:${best.dept.color}">
+      <div class="agent-dot" style="background:${best.dept.color}"></div> ${best.dept.name}
+    </div>
+  `;
+
+  if (hasDirector) {
+    pathHtml += `
+      <div class="routing-arrow" style="animation-delay:0.5s">&#x2192;</div>
+      <div class="routing-step" style="animation-delay:0.6s;border-color:var(--purple)">
+        <div class="agent-dot" style="background:var(--purple)"></div> @${best.dept.director.id}
+      </div>
+    `;
+  }
+
+  if (bestAgent) {
+    pathHtml += `
+      <div class="routing-arrow" style="animation-delay:${hasDirector ? '0.7' : '0.5'}s">&#x2192;</div>
+      <div class="routing-step" style="animation-delay:${hasDirector ? '0.8' : '0.6'}s;border-color:var(--blue)">
+        <div class="agent-dot" style="background:var(--blue)"></div> @${bestAgent.id}
+      </div>
+    `;
+  }
+
+  let confidenceColor = best.confidence >= 0.6 ? 'var(--green)' : best.confidence >= 0.3 ? 'var(--yellow)' : 'var(--red)';
+
+  resultEl.innerHTML = `
+    <div class="routing-path">${pathHtml}</div>
+    <div class="routing-detail">
+      <strong>Department:</strong> ${best.dept.name} &mdash; ${best.dept.mission}<br>
+      <strong>Mode:</strong> ${hasDirector ? 'Orchestrated (via director)' : 'Direct routing'}<br>
+      <strong>Target Agent:</strong> @${bestAgent ? bestAgent.id : 'N/A'} &mdash; ${bestAgent ? bestAgent.role : ''}<br>
+      <div class="routing-keywords">
+        <strong style="margin-right:4px">Matched:</strong>
+        ${best.matched.map(k => `<span class="keyword-tag">${k}</span>`).join('')}
+      </div>
+      <div class="confidence-bar">
+        <span style="font-size:12px;color:var(--text-muted)">Confidence</span>
+        <div class="confidence-track">
+          <div class="confidence-fill" style="width:${best.confidence*100}%;background:${confidenceColor}"></div>
+        </div>
+        <span class="confidence-label" style="color:${confidenceColor}">${(best.confidence*100).toFixed(0)}%</span>
+      </div>
+    </div>
+    ${results.length > 1 ? `
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Other matches:</div>
+        ${results.slice(1, 4).map(r => `
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px">
+            <div class="agent-dot" style="background:${r.dept.color};width:6px;height:6px"></div>
+            <span style="color:${r.dept.color}">${r.dept.name}</span>
+            <span style="color:var(--text-muted)">(${(r.confidence*100).toFixed(0)}% &mdash; ${r.matched.join(', ')})</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+  resultEl.classList.add('visible');
+}
+
+function tryExample(text) {
+  document.getElementById('routing-input').value = text;
+  simulateRouting();
+}
+
+// ========== KEYWORD CLOUD ==========
+function renderKeywordCloud() {
+  const cloud = document.getElementById('keyword-cloud');
+  const allKeywords = [];
+  departments.forEach(d => {
+    d.keywords.forEach(k => {
+      if (!allKeywords.find(x => x.keyword === k)) {
+        allKeywords.push({ keyword: k, color: d.color, dept: d.name });
+      }
+    });
+  });
+
+  // Shuffle for visual variety
+  allKeywords.sort(() => Math.random() - 0.5);
+
+  cloud.innerHTML = allKeywords.map(k => {
+    const size = 11 + Math.random() * 4;
+    return `<span class="cloud-keyword" style="color:${k.color};background:${k.color}15;font-size:${size}px" onclick="tryExample('I need help with ${k.keyword}')" title="${k.dept}">${k.keyword}</span>`;
+  }).join('');
+}
+
+// ========== ORG CHART ==========
+function renderOrgChart() {
+  const container = document.getElementById('org-chart-container');
+
+  let html = `<div class="org-tree">`;
+
+  // Tier 1 — Master
+  html += `
+    <div class="org-level">
+      <div class="org-node tier-1">
+        <div class="org-node-name">@org-master</div>
+        <div class="org-node-role">Organization Master</div>
+        <div class="org-node-tier tier-1-badge">TIER 1</div>
+      </div>
+    </div>
+    <div class="org-connector"></div>
+  `;
+
+  // Tier 2+3 per department
+  html += `<div class="org-branches">`;
+  departments.forEach(d => {
+    html += `<div class="org-branch">`;
+    html += `<div class="org-connector"></div>`;
+
+    if (d.director) {
+      html += `
+        <div class="org-node tier-2 planned" title="${d.director.reason}">
+          <div class="org-node-name">@${d.director.id}</div>
+          <div class="org-node-role">${d.name} Director</div>
+          <div class="org-node-tier tier-2-badge">TIER 2</div>
+        </div>
+        <div class="org-connector"></div>
+      `;
+    } else {
+      html += `
+        <div class="org-node" style="border-color:${d.color};background:${d.color}15">
+          <div class="org-node-name" style="color:${d.color}">${d.name}</div>
+          <div class="org-node-role">Direct routing</div>
+        </div>
+        <div class="org-connector"></div>
+      `;
+    }
+
+    // Specialists (condensed)
+    const agentCount = d.existing.length + d.squad.length + d.new.length;
+    html += `
+      <div class="org-node tier-3" onclick="openDeptDetail('${d.id}')" style="cursor:pointer">
+        <div class="org-node-name">${agentCount} agents</div>
+        <div class="org-node-role">${d.existing.length}E + ${d.squad.length}S + ${d.new.length}N</div>
+        <div class="org-node-tier tier-3-badge">TIER 3</div>
+      </div>
+    `;
+
+    html += `</div>`;
+  });
+  html += `</div>`;
+  html += `</div>`;
+
+  container.innerHTML = html;
+}
+
+// ========== KPI PAGE ==========
+function renderKPIs() {
+  const tabs = document.getElementById('kpi-tabs');
+  tabs.innerHTML = departments.map((d, i) =>
+    `<button class="kpi-dept-tab ${i === 0 ? 'active' : ''}" onclick="showKPI('${d.id}', this)">${d.name}</button>`
+  ).join('');
+  showKPI('tech', tabs.querySelector('.kpi-dept-tab'));
+}
+
+function showKPI(deptId, btn) {
+  document.querySelectorAll('.kpi-dept-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const d = departments.find(x => x.id === deptId);
+  const content = document.getElementById('kpi-content');
+  const healthColor = d.kpis.health >= 7 ? 'var(--green)' : d.kpis.health >= 5 ? 'var(--yellow)' : d.kpis.health > 0 ? 'var(--red)' : 'var(--text-muted)';
+
+  content.innerHTML = `
+    <div class="scorecard-grid">
+      <div class="score-card">
+        <div class="score-card-value" style="color:${healthColor}">${d.kpis.health > 0 ? d.kpis.health.toFixed(1) : '--'}</div>
+        <div class="score-card-label">Health Score</div>
+      </div>
+      <div class="score-card">
+        <div class="score-card-value">${d.kpis.rocks.length}</div>
+        <div class="score-card-label">Active Rocks</div>
+      </div>
+      <div class="score-card">
+        <div class="score-card-value">${d.kpis.rocks.filter(r => r.status === 'on_track').length}/${d.kpis.rocks.length}</div>
+        <div class="score-card-label">Rocks On Track</div>
+      </div>
+      <div class="score-card">
+        <div class="score-card-value">${d.kpis.weekly.length}</div>
+        <div class="score-card-label">Weekly Metrics</div>
+      </div>
+    </div>
+
+    <div class="section-header mt-24"><div class="section-title">Quarterly Rocks</div></div>
+    <div class="rocks-list mb-24">
+      ${d.kpis.rocks.map(r => `
+        <div class="rock-item">
+          <div class="rock-status" style="background:${r.status === 'on_track' ? 'var(--green)' : r.status === 'at_risk' ? 'var(--yellow)' : 'var(--red)'}"></div>
+          <div class="rock-name">${r.name}</div>
+          <div class="rock-owner">${r.owner}</div>
+          <span class="source-badge" style="background:${r.status === 'on_track' ? 'var(--green-dim)' : 'var(--yellow-dim)'};color:${r.status === 'on_track' ? 'var(--green)' : 'var(--yellow)'}">${r.status.replace('_', ' ')}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="section-header"><div class="section-title">Weekly Metrics (L10 Scorecard)</div></div>
+    ${d.kpis.weekly.map(m => {
+      const statusColor = m.status === 'green' ? 'var(--green)' : m.status === 'yellow' ? 'var(--yellow)' : m.status === 'red' ? 'var(--red)' : 'var(--text-muted)';
+      return `
+        <div class="metric-row">
+          <div class="metric-status-dot" style="background:${statusColor}"></div>
+          <div class="metric-name">${m.name}</div>
+          <div class="metric-target">Target: ${m.target}</div>
+          <div class="metric-actual" style="color:${statusColor}">${m.actual}</div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+// ========== CONFIG FILES ==========
+function renderConfigFiles() {
+  const container = document.getElementById('config-files');
+  const parts = [1, 2, 3, 4, 5];
+  const partNames = ['Foundation', 'Schemas', 'Templates', 'Quality Gates', 'Tasks + Workflows'];
+
+  container.innerHTML = parts.map(p => {
+    const files = infraFiles.filter(f => f.part === p);
+    return `
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Part ${p}: ${partNames[p-1]} (${files.length} files)</div>
+        ${files.map(f => `
+          <div class="rock-item" style="margin-bottom:4px">
+            <div class="rock-status" style="background:var(--green)"></div>
+            <div class="rock-name" style="font-family:monospace;font-size:12px">${f.name}</div>
+            <div class="rock-owner" style="font-family:monospace">${f.path}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+// ========== INIT ==========
+function init() {
+  renderDeptCards('dept-grid');
+  renderDeptCards('dept-grid-full');
+  renderAgentsTable('all');
+  renderKeywordCloud();
+  renderOrgChart();
+  renderKPIs();
+  renderConfigFiles();
+}
+
+init();
+</script>
+
+</body>
+</html>

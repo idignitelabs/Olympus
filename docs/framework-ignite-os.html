@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ignite OS - Framework Interativo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg: #06060e;
+            --bg2: #0c0c18;
+            --bg3: #13132a;
+            --bg4: #1a1a3a;
+            --border: #222248;
+            --text: #e4e4f0;
+            --text2: #9090b8;
+            --text3: #5a5a80;
+            --purple: #7c6cf0;
+            --purple-light: #a8a0ff;
+            --purple-glow: rgba(124, 108, 240, 0.4);
+            --cyan: #00d4c8;
+            --cyan-glow: rgba(0, 212, 200, 0.4);
+            --orange: #f08050;
+            --orange-glow: rgba(240, 128, 80, 0.4);
+            --pink: #f06090;
+            --pink-glow: rgba(240, 96, 144, 0.4);
+            --yellow: #f0c040;
+            --yellow-glow: rgba(240, 192, 64, 0.4);
+            --blue: #40a0f0;
+            --blue-glow: rgba(64, 160, 240, 0.4);
+            --green: #40e090;
+            --green-glow: rgba(64, 224, 144, 0.4);
+            --red: #f04060;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* ===== NAV ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(6, 6, 14, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-logo {
+            font-weight: 800;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--cyan-glow);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { box-shadow: 0 0 10px var(--cyan-glow); }
+            50% { box-shadow: 0 0 20px var(--cyan-glow), 0 0 40px var(--cyan-glow); }
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-tab {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text2);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+        }
+
+        .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+        .nav-tab.active { color: var(--cyan); background: rgba(0, 212, 200, 0.1); }
+
+        .nav-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            color: var(--text3);
+        }
+
+        .status-live {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            background: rgba(64, 224, 144, 0.1);
+            border: 1px solid rgba(64, 224, 144, 0.2);
+            border-radius: 20px;
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        .status-live::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        /* ===== PAGES ===== */
+        .page {
+            display: none;
+            padding-top: 56px;
+            min-height: 100vh;
+        }
+
+        .page.active { display: block; }
+
+        /* ===== PAGE 1: ORG CHART ===== */
+        .org-canvas {
+            width: 100%;
+            height: calc(100vh - 56px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .org-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Agent Nodes */
+        .agent-node {
+            cursor: pointer;
+            transition: filter 0.3s;
+        }
+
+        .agent-node:hover {
+            filter: brightness(1.2);
+        }
+
+        .agent-node.active .node-ring {
+            animation: ring-pulse 1.5s infinite;
+        }
+
+        @keyframes ring-pulse {
+            0%, 100% { opacity: 0.3; r: 42; }
+            50% { opacity: 0.8; r: 50; }
+        }
+
+        /* Connection lines */
+        .conn-line {
+            stroke-dasharray: 6 4;
+            animation: dash-flow 1s linear infinite;
+        }
+
+        @keyframes dash-flow {
+            to { stroke-dashoffset: -10; }
+        }
+
+        /* Particle on connection */
+        .data-particle {
+            animation: particle-move 2s ease-in-out infinite;
+        }
+
+        /* Agent Detail Panel */
+        .detail-panel {
+            position: fixed;
+            right: -420px;
+            top: 56px;
+            width: 400px;
+            height: calc(100vh - 56px);
+            background: var(--bg2);
+            border-left: 1px solid var(--border);
+            z-index: 500;
+            transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+            padding: 32px;
+        }
+
+        .detail-panel.open { right: 0; }
+
+        .detail-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg3);
+            color: var(--text2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .detail-close:hover { background: var(--bg4); color: var(--text); }
+
+        .detail-header {
+            margin-bottom: 24px;
+        }
+
+        .detail-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        .detail-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .detail-role {
+            font-size: 0.85rem;
+            color: var(--text2);
+            margin-top: 4px;
+        }
+
+        .detail-section {
+            margin-top: 24px;
+        }
+
+        .detail-section h4 {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text3);
+            margin-bottom: 12px;
+        }
+
+        .detail-kpi {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--bg3);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .detail-kpi .kpi-label {
+            font-size: 0.85rem;
+            color: var(--text2);
+        }
+
+        .detail-kpi .kpi-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .detail-sub-agents {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .detail-sub-agent {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--bg3);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .detail-sub-agent:hover {
+            border-color: var(--purple);
+            background: var(--bg4);
+        }
+
+        .sub-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .detail-sub-agent .sub-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .detail-sub-agent .sub-role {
+            font-size: 0.78rem;
+            color: var(--text3);
+        }
+
+        .detail-process {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .process-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            background: var(--bg3);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text2);
+        }
+
+        .process-step .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* ===== PAGE 2: FLOW SIMULATOR ===== */
+        .sim-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: calc(100vh - 56px);
+        }
+
+        .sim-sidebar {
+            background: var(--bg2);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .sim-sidebar h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .sim-scenario {
+            padding: 14px 16px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sim-scenario:hover, .sim-scenario.active {
+            border-color: var(--purple);
+            background: var(--bg4);
+        }
+
+        .sim-scenario .sc-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .sim-scenario .sc-desc {
+            font-size: 0.78rem;
+            color: var(--text3);
+        }
+
+        .sim-controls {
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--purple-light);
+            box-shadow: 0 0 20px var(--purple-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg3);
+            color: var(--text2);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg4);
+            color: var(--text);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .speed-control label {
+            font-size: 0.78rem;
+            color: var(--text3);
+            white-space: nowrap;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .speed-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--purple);
+            cursor: pointer;
+        }
+
+        .sim-main {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sim-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Flow log */
+        .flow-log {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            background: rgba(6, 6, 14, 0.92);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 12px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.8;
+            transition: max-height 0.3s;
+        }
+
+        .flow-log.collapsed {
+            max-height: 36px;
+            cursor: pointer;
+        }
+
+        .flow-log-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .flow-log-toggle span {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text3);
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 12px;
+            padding: 2px 0;
+            opacity: 0;
+            animation: log-in 0.3s forwards;
+        }
+
+        @keyframes log-in {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-time { color: var(--text3); }
+        .log-agent { font-weight: 600; }
+        .log-action { color: var(--text2); }
+        .log-arrow { color: var(--purple); }
+
+        /* ===== PAGE 3: PROTOCOL ===== */
+        .protocol-page {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 32px;
+        }
+
+        .protocol-page h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .protocol-page .subtitle {
+            color: var(--text2);
+            margin-bottom: 48px;
+            font-size: 1.05rem;
+        }
+
+        .protocol-block {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .protocol-block h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .protocol-block h3 .p-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .protocol-code {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            line-height: 1.8;
+            overflow-x: auto;
+            color: var(--text2);
+        }
+
+        .protocol-code .kw { color: var(--purple-light); }
+        .protocol-code .fn { color: var(--cyan); }
+        .protocol-code .str { color: var(--green); }
+        .protocol-code .cm { color: var(--text3); }
+        .protocol-code .op { color: var(--orange); }
+        .protocol-code .num { color: var(--yellow); }
+
+        .protocol-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .protocol-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg3);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: var(--text2);
+        }
+
+        .protocol-list li .li-marker {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            background: rgba(124, 108, 240, 0.15);
+            color: var(--purple-light);
+        }
+
+        /* ===== PAGE 4: DASHBOARD ===== */
+        .dash-page {
+            padding: 32px;
+        }
+
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        .dash-header h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .dash-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            transition: all 0.3s;
+        }
+
+        .dash-card:hover {
+            border-color: var(--purple);
+            transform: translateY(-2px);
+        }
+
+        .dash-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .dash-card-header h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dash-card-header .dash-badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .dash-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(34, 34, 72, 0.5);
+        }
+
+        .dash-metric:last-child { border-bottom: none; }
+
+        .dash-metric .m-label {
+            font-size: 0.82rem;
+            color: var(--text2);
+        }
+
+        .dash-metric .m-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .dash-bar {
+            margin-top: 8px;
+            height: 6px;
+            background: var(--bg);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .dash-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1s ease;
+        }
+
+        /* Activity Feed */
+        .activity-feed {
+            grid-column: span 2;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(34, 34, 72, 0.5);
+        }
+
+        .activity-item:last-child { border-bottom: none; }
+
+        .activity-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .activity-text {
+            flex: 1;
+            font-size: 0.85rem;
+            color: var(--text2);
+        }
+
+        .activity-text strong {
+            color: var(--text);
+        }
+
+        .activity-time {
+            font-size: 0.75rem;
+            color: var(--text3);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ===== TOOLTIP ===== */
+        .tooltip {
+            position: fixed;
+            padding: 8px 14px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--text);
+            pointer-events: none;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.15s;
+            white-space: nowrap;
+        }
+
+        .tooltip.visible { opacity: 1; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            .sim-container {
+                grid-template-columns: 1fr;
+            }
+            .sim-sidebar {
+                max-height: 240px;
+            }
+            .activity-feed {
+                grid-column: span 1;
+            }
+            .nav-tabs {
+                gap: 0;
+            }
+            .nav-tab {
+                padding: 8px 10px;
+                font-size: 0.75rem;
+            }
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+        html { scroll-behavior: smooth; }
+        ::selection { background: rgba(124, 108, 240, 0.3); }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <div class="nav-logo">
+        <div class="dot"></div>
+        Ignite OS
+    </div>
+    <div class="nav-tabs">
+        <button class="nav-tab active" data-page="orgchart">Organograma</button>
+        <button class="nav-tab" data-page="simulator">Simulador</button>
+        <button class="nav-tab" data-page="protocol">Protocolo</button>
+        <button class="nav-tab" data-page="dashboard">Dashboard</button>
+    </div>
+    <div class="nav-status">
+        <div class="status-live">LIVE</div>
+    </div>
+</nav>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-panel" id="detailPanel">
+    <button class="detail-close" id="detailClose">&times;</button>
+    <div id="detailContent"></div>
+</div>
+
+<!-- PAGE 1: ORGCHART -->
+<div class="page active" id="page-orgchart">
+    <div class="org-canvas">
+        <svg class="org-svg" id="orgSvg"></svg>
+    </div>
+</div>
+
+<!-- PAGE 2: SIMULATOR -->
+<div class="page" id="page-simulator">
+    <div class="sim-container">
+        <div class="sim-sidebar">
+            <h3>Cenarios de Simulacao</h3>
+            <div class="sim-scenario active" data-scenario="feature">
+                <div class="sc-title">Nova Feature Request</div>
+                <div class="sc-desc">Cliente pede funcionalidade. Fluxo completo do pedido ate a entrega.</div>
+            </div>
+            <div class="sim-scenario" data-scenario="bug">
+                <div class="sc-title">Bug Critico em Producao</div>
+                <div class="sc-desc">Erro detectado. War room automatizado com hotfix e deploy.</div>
+            </div>
+            <div class="sim-scenario" data-scenario="lead">
+                <div class="sc-title">Novo Lead no Pipeline</div>
+                <div class="sc-desc">Lead entra via marketing. Fluxo de qualificacao ate fechamento.</div>
+            </div>
+            <div class="sim-scenario" data-scenario="sprint">
+                <div class="sc-title">Sprint Planning</div>
+                <div class="sc-desc">Inicio de sprint. Priorizacao, estimativas e distribuicao de tasks.</div>
+            </div>
+            <div class="sim-scenario" data-scenario="hire">
+                <div class="sc-title">Contratacao de Talento</div>
+                <div class="sc-desc">Vaga aberta. Fluxo de recrutamento ate onboarding completo.</div>
+            </div>
+
+            <div class="sim-controls">
+                <button class="btn btn-primary" id="btnRunSim">
+                    <span>&#9654;</span> Executar Simulacao
+                </button>
+                <button class="btn btn-secondary" id="btnResetSim">
+                    <span>&#8635;</span> Resetar
+                </button>
+                <div class="speed-control">
+                    <label>Velocidade:</label>
+                    <input type="range" id="simSpeed" min="1" max="5" value="3">
+                    <span id="speedLabel" style="font-size:0.75rem; color:var(--text3); min-width: 24px;">3x</span>
+                </div>
+            </div>
+        </div>
+        <div class="sim-main">
+            <svg class="sim-svg" id="simSvg"></svg>
+            <div class="flow-log" id="flowLog">
+                <div class="flow-log-toggle" id="logToggle">
+                    <span>Execution Log</span>
+                    <span style="font-size:1rem;">&#9650;</span>
+                </div>
+                <div id="logEntries"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PAGE 3: PROTOCOL -->
+<div class="page" id="page-protocol">
+    <div class="protocol-page">
+        <h2>Protocolo de Comunicacao</h2>
+        <p class="subtitle">Como os agentes se comunicam, delegam e resolvem conflitos entre si.</p>
+
+        <div class="protocol-block">
+            <h3>
+                <span class="p-icon" style="background:rgba(124,108,240,0.15);">&#128268;</span>
+                1. Cadeia de Comando
+            </h3>
+            <div class="protocol-code">
+<span class="cm">// Hierarquia de delegacao</span>
+<span class="kw">@aios-master</span> <span class="op">&#8594;</span> delega para <span class="fn">@departamento</span>
+<span class="fn">@departamento</span> <span class="op">&#8594;</span> delega para <span class="str">@sub-agente</span>
+<span class="str">@sub-agente</span> <span class="op">&#8594;</span> executa e reporta para <span class="fn">@departamento</span>
+<span class="fn">@departamento</span> <span class="op">&#8594;</span> reporta status para <span class="kw">@aios-master</span>
+
+<span class="cm">// Comunicacao lateral (entre departamentos)</span>
+<span class="fn">@comercial</span> precisa de feature <span class="op">&#8594;</span> solicita a <span class="kw">@aios-master</span>
+<span class="kw">@aios-master</span> <span class="op">&#8594;</span> prioriza com <span class="fn">@estrategia</span> <span class="op">&#8594;</span> delega para <span class="fn">@tech</span>
+
+<span class="cm">// NUNCA: comunicacao direta entre sub-agentes de departamentos diferentes</span>
+<span class="cm">// @vendas NAO fala direto com @dev</span>
+<span class="cm">// Isso garante rastreabilidade e evita caos</span>
+            </div>
+        </div>
+
+        <div class="protocol-block">
+            <h3>
+                <span class="p-icon" style="background:rgba(0,212,200,0.15);">&#9889;</span>
+                2. Tipos de Mensagem
+            </h3>
+            <div class="protocol-code">
+<span class="kw">enum</span> <span class="fn">MessageType</span> {
+    <span class="str">TASK</span>        = <span class="cm">"Delegacao de tarefa com prazo e criterios"</span>
+    <span class="str">STATUS</span>      = <span class="cm">"Report de progresso (%, bloqueios)"</span>
+    <span class="str">ESCALATION</span>  = <span class="cm">"Problema que precisa de decisao superior"</span>
+    <span class="str">HANDOFF</span>     = <span class="cm">"Transferencia de ownership entre agentes"</span>
+    <span class="str">BROADCAST</span>   = <span class="cm">"Informacao para todos (ex: deploy feito)"</span>
+    <span class="str">ALERT</span>       = <span class="cm">"Urgencia (ex: bug critico, queda de sistema)"</span>
+}
+
+<span class="cm">// Formato padrao de mensagem</span>
+<span class="kw">interface</span> <span class="fn">AgentMessage</span> {
+    <span class="str">from</span>:      <span class="fn">AgentId</span>        <span class="cm">// quem envia</span>
+    <span class="str">to</span>:        <span class="fn">AgentId</span>        <span class="cm">// quem recebe</span>
+    <span class="str">type</span>:      <span class="fn">MessageType</span>    <span class="cm">// tipo da msg</span>
+    <span class="str">priority</span>:  <span class="num">1-5</span>            <span class="cm">// 1=critico 5=baixa</span>
+    <span class="str">context</span>:   <span class="fn">StoryId</span>        <span class="cm">// story relacionada</span>
+    <span class="str">payload</span>:   <span class="fn">any</span>            <span class="cm">// dados da mensagem</span>
+    <span class="str">deadline</span>:  <span class="fn">Date</span>           <span class="cm">// quando precisa</span>
+}
+            </div>
+        </div>
+
+        <div class="protocol-block">
+            <h3>
+                <span class="p-icon" style="background:rgba(240,128,80,0.15);">&#128736;</span>
+                3. Resolucao de Conflitos
+            </h3>
+            <ul class="protocol-list">
+                <li>
+                    <span class="li-marker">1</span>
+                    <div><strong>Nivel 1 - Autonomo:</strong> Sub-agente tenta resolver sozinho dentro do seu dominio (ex: @dev refatora codigo sem pedir permissao)</div>
+                </li>
+                <li>
+                    <span class="li-marker">2</span>
+                    <div><strong>Nivel 2 - Departamento:</strong> Se envolve outro sub-agente do mesmo dept, o agente de departamento decide (ex: @tech arbitra @dev vs @architect)</div>
+                </li>
+                <li>
+                    <span class="li-marker">3</span>
+                    <div><strong>Nivel 3 - Cross-dept:</strong> Se envolve outro departamento, escala para @aios-master que consulta ambos os dept e decide</div>
+                </li>
+                <li>
+                    <span class="li-marker">4</span>
+                    <div><strong>Nivel 4 - Estrategico:</strong> Se impacta visao/roadmap/budget, @aios-master consulta o fundador humano antes de decidir</div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="protocol-block">
+            <h3>
+                <span class="p-icon" style="background:rgba(240,96,144,0.15);">&#128338;</span>
+                4. Rituais (Inspirado EOS L10)
+            </h3>
+            <div class="protocol-code">
+<span class="cm">// Reunioes automatizadas entre agentes</span>
+
+<span class="kw">Daily Standup</span> (<span class="num">todo dia, async</span>)
+  <span class="op">&#8594;</span> Cada dept reporta: <span class="str">[feito]</span> <span class="str">[fazendo]</span> <span class="str">[bloqueios]</span>
+  <span class="op">&#8594;</span> @aios-master gera resumo consolidado
+
+<span class="kw">Weekly L10</span> (<span class="num">semanal, 90min</span>)
+  <span class="op">&#8594;</span> Scorecard: cada dept mostra KPIs vs meta
+  <span class="op">&#8594;</span> Rock review: progresso das metas do trimestre
+  <span class="op">&#8594;</span> IDS: Identify, Discuss, Solve problemas
+  <span class="op">&#8594;</span> To-dos: proximas acoes com dono e prazo
+
+<span class="kw">Monthly Review</span> (<span class="num">mensal</span>)
+  <span class="op">&#8594;</span> @financeiro: P&L, cash flow, forecast
+  <span class="op">&#8594;</span> @comercial: pipeline, conversao, receita
+  <span class="op">&#8594;</span> @estrategia: roadmap review, ajustes
+  <span class="op">&#8594;</span> @pessoas: headcount, eNPS, turnover
+
+<span class="kw">Quarterly Planning</span> (<span class="num">trimestral</span>)
+  <span class="op">&#8594;</span> Definir <span class="num">3 Rocks</span> por departamento
+  <span class="op">&#8594;</span> Alinhar OKRs com visao anual
+  <span class="op">&#8594;</span> Revisar organograma (add/remove agentes)
+            </div>
+        </div>
+
+        <div class="protocol-block">
+            <h3>
+                <span class="p-icon" style="background:rgba(64,224,144,0.15);">&#128640;</span>
+                5. Workflow: Task Lifecycle
+            </h3>
+            <div class="protocol-code">
+<span class="cm">// Ciclo de vida de uma tarefa no Ignite OS</span>
+
+  <span class="str">INBOX</span>      <span class="cm">// Tarefa entra no sistema (humano, cliente, sistema)</span>
+    <span class="op">&#8595;</span>
+  <span class="str">TRIAGE</span>     <span class="cm">// @aios-master classifica: dept, prioridade, tipo</span>
+    <span class="op">&#8595;</span>
+  <span class="str">ASSIGNED</span>   <span class="cm">// Dept recebe e delega para sub-agente</span>
+    <span class="op">&#8595;</span>
+  <span class="str">IN_PROGRESS</span><span class="cm">// Sub-agente executa</span>
+    <span class="op">&#8595;</span>
+  <span class="str">REVIEW</span>     <span class="cm">// @qa ou peer review valida qualidade</span>
+    <span class="op">&#8595;</span>
+  <span class="str">DONE</span>       <span class="cm">// Concluido, metricas atualizadas</span>
+    <span class="op">&#8595;</span>
+  <span class="str">ARCHIVED</span>   <span class="cm">// Historico para aprendizado</span>
+
+<span class="cm">// Transicoes especiais:</span>
+  <span class="op">IN_PROGRESS &#8594; BLOCKED</span>  <span class="cm">// Impedimento detectado</span>
+  <span class="op">REVIEW &#8594; IN_PROGRESS</span>   <span class="cm">// Retorno com feedback</span>
+  <span class="op">ANY &#8594; ESCALATED</span>        <span class="cm">// Escala para nivel superior</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PAGE 4: DASHBOARD -->
+<div class="page" id="page-dashboard">
+    <div class="dash-page">
+        <div class="dash-header">
+            <h2>Ignite OS Dashboard</h2>
+            <div class="status-live">Tempo Real</div>
+        </div>
+        <div class="dash-grid" id="dashGrid"></div>
+    </div>
+</div>
+
+<script>
+// ================================================================
+// DATA
+// ================================================================
+const COLORS = {
+    master: { main: '#7c6cf0', glow: 'rgba(124,108,240,0.4)', bg: 'rgba(124,108,240,0.15)' },
+    estrategia: { main: '#a8a0ff', glow: 'rgba(168,160,255,0.4)', bg: 'rgba(168,160,255,0.15)' },
+    comercial: { main: '#00d4c8', glow: 'rgba(0,212,200,0.4)', bg: 'rgba(0,212,200,0.15)' },
+    operacoes: { main: '#f08050', glow: 'rgba(240,128,80,0.4)', bg: 'rgba(240,128,80,0.15)' },
+    financeiro: { main: '#f0c040', glow: 'rgba(240,192,64,0.4)', bg: 'rgba(240,192,64,0.15)' },
+    pessoas: { main: '#f06090', glow: 'rgba(240,96,144,0.4)', bg: 'rgba(240,96,144,0.15)' },
+    tech: { main: '#40a0f0', glow: 'rgba(64,160,240,0.4)', bg: 'rgba(64,160,240,0.15)' }
+};
+
+const AGENTS = {
+    master: {
+        id: 'master', name: '@aios-master', icon: '🤖', role: 'CEO Digital / Integrator',
+        dept: 'master', desc: 'Orquestra todos os setores. Define prioridades, resolve conflitos.',
+        kpis: [
+            { label: 'Tasks delegadas/dia', value: '24', color: '#7c6cf0' },
+            { label: 'Tempo medio resolucao', value: '2.4h', color: '#00d4c8' },
+            { label: 'Conflitos resolvidos', value: '3/sem', color: '#f08050' },
+        ],
+        processes: ['Recebe inputs (humano/sistema)', 'Classifica e prioriza (triage)', 'Delega para departamento', 'Monitora progresso', 'Consolida resultados'],
+        subAgents: []
+    },
+    estrategia: {
+        id: 'estrategia', name: '@estrategia', icon: '🎯', role: 'Estrategia & Produto',
+        dept: 'estrategia', desc: 'Define o QUE fazer e POR QUE. Visao, roadmap e prioridades.',
+        kpis: [
+            { label: 'Stories criadas/sprint', value: '8', color: '#a8a0ff' },
+            { label: 'Hit rate (entrega vs plan)', value: '87%', color: '#40e090' },
+            { label: 'NPS do produto', value: '72', color: '#f0c040' },
+        ],
+        processes: ['Analisa metricas de negocio', 'Define prioridades do roadmap', 'Cria stories com criterios', 'Valida com stakeholders', 'Mede impacto pos-entrega'],
+        subAgents: [
+            { name: '@po', role: 'Product Owner - Backlog & Stories', color: '#a8a0ff' },
+            { name: '@pm', role: 'Product Manager - Estrategia & Metricas', color: '#8880dd' },
+            { name: '@analyst', role: 'Business Analyst - BI & Insights', color: '#6860bb' },
+        ]
+    },
+    comercial: {
+        id: 'comercial', name: '@comercial', icon: '🚀', role: 'Comercial & Growth',
+        dept: 'comercial', desc: 'Gera demanda, converte leads e maximiza receita.',
+        kpis: [
+            { label: 'Leads qualificados/mes', value: '340', color: '#00d4c8' },
+            { label: 'Taxa de conversao', value: '12.5%', color: '#40e090' },
+            { label: 'MRR', value: 'R$48k', color: '#f0c040' },
+        ],
+        processes: ['Gera trafego e leads', 'Qualifica e segmenta', 'Nurturing automatizado', 'Fechamento de vendas', 'Onboarding e retencao'],
+        subAgents: [
+            { name: '@marketing', role: 'Conteudo, SEO, Ads & Branding', color: '#00d4c8' },
+            { name: '@vendas', role: 'Pipeline, CRM & Fechamento', color: '#00b4a8' },
+            { name: '@cs', role: 'Customer Success & Retencao', color: '#009488' },
+        ]
+    },
+    operacoes: {
+        id: 'operacoes', name: '@operacoes', icon: '⚙️', role: 'Operacoes & Delivery',
+        dept: 'operacoes', desc: 'Executa e entrega com qualidade. Processos ageis.',
+        kpis: [
+            { label: 'Velocity (pts/sprint)', value: '42', color: '#f08050' },
+            { label: 'Bug escape rate', value: '2.1%', color: '#f04060' },
+            { label: 'Cycle time medio', value: '3.2d', color: '#f0c040' },
+        ],
+        processes: ['Sprint planning', 'Facilita execucao diaria', 'Remove impedimentos', 'QA e validacao', 'Retrospectiva e melhoria'],
+        subAgents: [
+            { name: '@sm', role: 'Scrum Master - Agile & Cerimonias', color: '#f08050' },
+            { name: '@projetos', role: 'Gestao de Projetos & Cronogramas', color: '#d06030' },
+            { name: '@qa', role: 'Quality Assurance & Testes', color: '#b04020' },
+        ]
+    },
+    financeiro: {
+        id: 'financeiro', name: '@financeiro', icon: '💰', role: 'Financeiro & Admin',
+        dept: 'financeiro', desc: 'Saude financeira, controle de custos e compliance.',
+        kpis: [
+            { label: 'Margem liquida', value: '18.5%', color: '#f0c040' },
+            { label: 'Burn rate', value: 'R$32k/m', color: '#f08050' },
+            { label: 'Runway', value: '14 meses', color: '#40e090' },
+        ],
+        processes: ['Controle de caixa diario', 'DRE e balanco mensal', 'Forecast trimestral', 'Faturamento e cobrancas', 'Compliance e contratos'],
+        subAgents: [
+            { name: '@controladoria', role: 'DRE, Cash Flow & Budget', color: '#f0c040' },
+            { name: '@faturamento', role: 'NFs, Cobrancas & Conciliacao', color: '#d0a020' },
+            { name: '@compliance', role: 'Contratos, LGPD & Governanca', color: '#b08010' },
+        ]
+    },
+    pessoas: {
+        id: 'pessoas', name: '@pessoas', icon: '👥', role: 'Pessoas & Cultura',
+        dept: 'pessoas', desc: 'Atrai, desenvolve e retem talentos. Cultura organizacional.',
+        kpis: [
+            { label: 'eNPS', value: '78', color: '#f06090' },
+            { label: 'Turnover', value: '4.2%', color: '#40e090' },
+            { label: 'Time to hire', value: '18d', color: '#40a0f0' },
+        ],
+        processes: ['Abertura e divulgacao de vaga', 'Selecao e entrevistas', 'Onboarding estruturado', 'PDI e avaliacoes', 'Pesquisa de clima'],
+        subAgents: [
+            { name: '@recrutamento', role: 'Talent Acquisition & Selecao', color: '#f06090' },
+            { name: '@desenvolvimento', role: 'PDI, Treinamentos & Reviews', color: '#d04070' },
+            { name: '@cultura', role: 'Clima, Valores & Comunicacao', color: '#b03060' },
+        ]
+    },
+    tech: {
+        id: 'tech', name: '@tech', icon: '💻', role: 'Tecnologia & Produto',
+        dept: 'tech', desc: 'Constroi e mantem a infraestrutura tecnica.',
+        kpis: [
+            { label: 'Deploys/semana', value: '12', color: '#40a0f0' },
+            { label: 'Uptime', value: '99.95%', color: '#40e090' },
+            { label: 'Test coverage', value: '84%', color: '#a8a0ff' },
+        ],
+        processes: ['Arquitetura e design', 'Desenvolvimento de features', 'Code review', 'CI/CD e deploy', 'Monitoramento e alertas'],
+        subAgents: [
+            { name: '@dev', role: 'Desenvolvimento & Code Reviews', color: '#40a0f0' },
+            { name: '@architect', role: 'Arquitetura & Decisoes Tecnicas', color: '#2080d0' },
+            { name: '@devops', role: 'CI/CD, Infra & Monitoramento', color: '#1060b0' },
+            { name: '@ux-design', role: 'UI/UX, Prototipos & Design System', color: '#0050a0' },
+        ]
+    }
+};
+
+const SCENARIOS = {
+    feature: {
+        title: 'Nova Feature Request',
+        steps: [
+            { agent: 'master', action: 'Recebe pedido do cliente: "Quero integrar WhatsApp"', type: 'receive' },
+            { agent: 'master', action: 'Classifica: tipo=feature, prioridade=2, dept=estrategia', type: 'process' },
+            { agent: 'master', to: 'estrategia', action: 'Delega analise de viabilidade para @estrategia', type: 'delegate' },
+            { agent: 'estrategia', action: '@pm analisa mercado e valida product-market fit', type: 'process' },
+            { agent: 'estrategia', action: '@po cria Story com criterios de aceite', type: 'process' },
+            { agent: 'estrategia', action: '@analyst projeta impacto: +23% retencao estimada', type: 'process' },
+            { agent: 'estrategia', to: 'master', action: 'Reporta: aprovado, Story criada, prioridade alta', type: 'report' },
+            { agent: 'master', to: 'tech', action: 'Delega implementacao para @tech', type: 'delegate' },
+            { agent: 'tech', action: '@architect define: API WhatsApp + Webhook + Queue', type: 'process' },
+            { agent: 'tech', action: '@ux-design cria prototipos das telas de chat', type: 'process' },
+            { agent: 'tech', action: '@dev implementa backend e frontend', type: 'process' },
+            { agent: 'tech', action: '@devops configura infra: filas, webhooks, monitoring', type: 'process' },
+            { agent: 'master', to: 'operacoes', action: 'Solicita QA para @operacoes', type: 'delegate' },
+            { agent: 'operacoes', action: '@qa executa testes automatizados e manuais', type: 'process' },
+            { agent: 'operacoes', action: '@qa aprova: 47 testes OK, 0 bugs criticos', type: 'process' },
+            { agent: 'operacoes', to: 'master', action: 'QA aprovado! Pronto para deploy.', type: 'report' },
+            { agent: 'tech', action: '@devops executa deploy em producao', type: 'process' },
+            { agent: 'master', action: 'BROADCAST: Feature WhatsApp live! Story concluida.', type: 'broadcast' },
+            { agent: 'comercial', action: '@cs notifica clientes e ativa onboarding', type: 'process' },
+            { agent: 'comercial', action: '@marketing cria conteudo de lancamento', type: 'process' },
+        ]
+    },
+    bug: {
+        title: 'Bug Critico em Producao',
+        steps: [
+            { agent: 'tech', action: 'ALERT: @devops detecta erro 500 em /api/payments', type: 'alert' },
+            { agent: 'tech', to: 'master', action: 'Escala para @aios-master: impacto em pagamentos', type: 'escalate' },
+            { agent: 'master', action: 'Ativa War Room: prioridade 1, todas hands on deck', type: 'process' },
+            { agent: 'master', to: 'tech', action: 'Delega fix urgente para @tech', type: 'delegate' },
+            { agent: 'master', to: 'comercial', action: 'Notifica @comercial para acionar @cs', type: 'delegate' },
+            { agent: 'tech', action: '@dev identifica: race condition no checkout', type: 'process' },
+            { agent: 'tech', action: '@dev implementa hotfix com lock otimista', type: 'process' },
+            { agent: 'operacoes', action: '@qa testa hotfix em staging: OK', type: 'process' },
+            { agent: 'tech', action: '@devops deploy emergencial em producao', type: 'process' },
+            { agent: 'comercial', action: '@cs comunica clientes afetados: "Resolvido em 47min"', type: 'process' },
+            { agent: 'master', action: 'War Room encerrado. Post-mortem agendado.', type: 'broadcast' },
+            { agent: 'operacoes', action: '@sm conduz post-mortem: root cause + prevencao', type: 'process' },
+        ]
+    },
+    lead: {
+        title: 'Novo Lead no Pipeline',
+        steps: [
+            { agent: 'comercial', action: '@marketing captura lead via Landing Page + eBook', type: 'receive' },
+            { agent: 'comercial', action: '@marketing qualifica: MQL score = 78/100', type: 'process' },
+            { agent: 'comercial', action: '@marketing envia sequencia de nurturing (5 emails)', type: 'process' },
+            { agent: 'comercial', action: 'Lead engajou: abriu 4 emails, visitou pricing 3x', type: 'process' },
+            { agent: 'comercial', action: '@vendas recebe SQL: empresa mid-market, 50 users', type: 'process' },
+            { agent: 'comercial', action: '@vendas agenda demo personalizada', type: 'process' },
+            { agent: 'comercial', to: 'master', action: 'Deal qualificado: R$4.800/mes, 85% prob.', type: 'report' },
+            { agent: 'comercial', action: '@vendas envia proposta comercial', type: 'process' },
+            { agent: 'financeiro', action: '@faturamento prepara contrato e NF', type: 'process' },
+            { agent: 'comercial', action: '@vendas FECHA! Contrato assinado.', type: 'process' },
+            { agent: 'comercial', action: '@cs inicia onboarding: kickoff + setup + treinamento', type: 'process' },
+            { agent: 'master', action: 'MRR atualizado: +R$4.800. Pipeline refresh.', type: 'broadcast' },
+        ]
+    },
+    sprint: {
+        title: 'Sprint Planning',
+        steps: [
+            { agent: 'operacoes', action: '@sm inicia Sprint Planning - Sprint #14', type: 'receive' },
+            { agent: 'estrategia', action: '@po apresenta backlog priorizado: 12 stories', type: 'process' },
+            { agent: 'estrategia', action: '@analyst mostra metricas: features mais pedidas', type: 'process' },
+            { agent: 'tech', action: '@architect avalia complexidade tecnica de cada story', type: 'process' },
+            { agent: 'operacoes', action: '@sm facilita: velocity = 42pts, capacity = 45pts', type: 'process' },
+            { agent: 'tech', action: '@dev estima: Story 2.4 = 8pts, Story 2.5 = 13pts', type: 'process' },
+            { agent: 'operacoes', action: '@sm define sprint backlog: 6 stories = 41pts', type: 'process' },
+            { agent: 'operacoes', action: '@qa define criterios de teste para cada story', type: 'process' },
+            { agent: 'master', action: 'Sprint #14 confirmado. Board atualizado.', type: 'broadcast' },
+            { agent: 'operacoes', action: '@sm cria board Kanban: To Do | Doing | Review | Done', type: 'process' },
+            { agent: 'tech', action: '@dev inicia primeira story: setup do ambiente', type: 'process' },
+        ]
+    },
+    hire: {
+        title: 'Contratacao de Talento',
+        steps: [
+            { agent: 'tech', to: 'master', action: '@tech solicita: precisamos de +1 dev senior', type: 'escalate' },
+            { agent: 'master', to: 'pessoas', action: 'Delega contratacao para @pessoas', type: 'delegate' },
+            { agent: 'master', to: 'financeiro', action: 'Valida budget com @financeiro', type: 'delegate' },
+            { agent: 'financeiro', action: '@controladoria aprova: dentro do budget Q1', type: 'process' },
+            { agent: 'pessoas', action: '@recrutamento cria job description com @tech', type: 'process' },
+            { agent: 'pessoas', action: '@recrutamento publica: LinkedIn, GitHub Jobs, comunidades', type: 'process' },
+            { agent: 'pessoas', action: '@recrutamento triagem: 89 CVs > 12 qualificados', type: 'process' },
+            { agent: 'pessoas', action: '@recrutamento: 3 entrevistas tecnicas com @architect', type: 'process' },
+            { agent: 'tech', action: '@architect avalia: candidato A = excelente fit tecnico', type: 'process' },
+            { agent: 'pessoas', action: '@cultura avalia fit cultural: aprovado!', type: 'process' },
+            { agent: 'pessoas', action: '@recrutamento envia proposta: aceita!', type: 'process' },
+            { agent: 'pessoas', action: '@desenvolvimento prepara onboarding: 30-60-90 dias', type: 'process' },
+            { agent: 'master', action: 'Novo membro! Headcount atualizado.', type: 'broadcast' },
+        ]
+    }
+};
+
+// ================================================================
+// NAV
+// ================================================================
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('page-' + tab.dataset.page).classList.add('active');
+        if (tab.dataset.page === 'orgchart') drawOrgChart();
+        if (tab.dataset.page === 'simulator') drawSimulator();
+        if (tab.dataset.page === 'dashboard') drawDashboard();
+    });
+});
+
+// ================================================================
+// ORG CHART
+// ================================================================
+function drawOrgChart() {
+    const svg = document.getElementById('orgSvg');
+    const w = svg.clientWidth;
+    const h = svg.clientHeight;
+    const cx = w / 2;
+
+    const deptKeys = ['estrategia', 'comercial', 'operacoes', 'financeiro', 'pessoas', 'tech'];
+    const deptPositions = {};
+    const deptSpacing = Math.min(170, (w - 120) / deptKeys.length);
+    const startX = cx - ((deptKeys.length - 1) * deptSpacing) / 2;
+    const masterY = 90;
+    const deptY = 240;
+    const subStartY = 390;
+
+    deptKeys.forEach((k, i) => {
+        deptPositions[k] = { x: startX + i * deptSpacing, y: deptY };
+    });
+
+    let html = `
+        <defs>
+            <filter id="glow">
+                <feGaussianBlur stdDeviation="6" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow-strong">
+                <feGaussianBlur stdDeviation="12" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        </defs>
+        <!-- Grid bg -->
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(34,34,72,0.3)" stroke-width="0.5"/>
+        </pattern>
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+    `;
+
+    // Connections from master to depts
+    deptKeys.forEach(k => {
+        const dp = deptPositions[k];
+        const color = COLORS[k].main;
+        html += `
+            <line x1="${cx}" y1="${masterY + 36}" x2="${dp.x}" y2="${dp.y - 36}"
+                  stroke="${color}" stroke-width="1.5" opacity="0.3" class="conn-line"/>
+        `;
+        // Animated particle
+        html += `
+            <circle r="3" fill="${color}" filter="url(#glow)">
+                <animateMotion dur="${3 + Math.random()*2}s" repeatCount="indefinite" path="M${cx},${masterY+36} L${dp.x},${dp.y-36}"/>
+            </circle>
+        `;
+    });
+
+    // Sub-agent connections
+    deptKeys.forEach(k => {
+        const dp = deptPositions[k];
+        const agent = AGENTS[k];
+        const color = COLORS[k].main;
+        agent.subAgents.forEach((sa, si) => {
+            const sy = subStartY + si * 60;
+            html += `
+                <line x1="${dp.x}" y1="${dp.y + 36}" x2="${dp.x}" y2="${sy - 14}"
+                      stroke="${color}" stroke-width="1" opacity="0.2" stroke-dasharray="3 3"/>
+            `;
+        });
+    });
+
+    // Master node
+    html += drawNode(cx, masterY, AGENTS.master, COLORS.master, 40);
+
+    // Dept nodes
+    deptKeys.forEach(k => {
+        const dp = deptPositions[k];
+        html += drawNode(dp.x, dp.y, AGENTS[k], COLORS[k], 32);
+    });
+
+    // Sub-agent nodes
+    deptKeys.forEach(k => {
+        const dp = deptPositions[k];
+        const agent = AGENTS[k];
+        const color = COLORS[k];
+        agent.subAgents.forEach((sa, si) => {
+            const sy = subStartY + si * 60;
+            html += `
+                <g class="agent-node" data-agent="${k}" data-sub="${si}"
+                   onclick="showDetail('${k}')" style="cursor:pointer;">
+                    <circle cx="${dp.x}" cy="${sy}" r="18" fill="${color.bg}" stroke="${color.main}" stroke-width="1.5"/>
+                    <text x="${dp.x}" y="${sy + 1}" text-anchor="middle" dominant-baseline="middle"
+                          font-size="10" font-family="Inter" font-weight="600" fill="${color.main}">${sa.name.replace('@','')}</text>
+                    <title>${sa.name} - ${sa.role}</title>
+                </g>
+            `;
+        });
+    });
+
+    // Labels
+    html += `
+        <text x="30" y="${masterY}" font-size="10" font-family="Inter" font-weight="600"
+              fill="rgba(90,90,128,0.6)" letter-spacing="2" text-transform="uppercase">ORQUESTRADOR</text>
+        <text x="30" y="${deptY}" font-size="10" font-family="Inter" font-weight="600"
+              fill="rgba(90,90,128,0.6)" letter-spacing="2">DEPARTAMENTOS</text>
+        <text x="30" y="${subStartY}" font-size="10" font-family="Inter" font-weight="600"
+              fill="rgba(90,90,128,0.6)" letter-spacing="2">SUB-AGENTES</text>
+    `;
+
+    svg.innerHTML = html;
+}
+
+function drawNode(x, y, agent, color, r) {
+    return `
+        <g class="agent-node" data-agent="${agent.id}" onclick="showDetail('${agent.id}')">
+            <circle cx="${x}" cy="${y}" r="${r+12}" fill="none" stroke="${color.main}" stroke-width="1" opacity="0.15" class="node-ring"/>
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${color.bg}" stroke="${color.main}" stroke-width="2" filter="url(#glow)"/>
+            <text x="${x}" y="${y - 4}" text-anchor="middle" font-size="${r > 35 ? 18 : 14}">${agent.icon}</text>
+            <text x="${x}" y="${y + (r > 35 ? 16 : 14)}" text-anchor="middle"
+                  font-size="${r > 35 ? 10 : 9}" font-family="Inter" font-weight="700" fill="${color.main}">${agent.name}</text>
+            <text x="${x}" y="${y + r + 18}" text-anchor="middle"
+                  font-size="9" font-family="Inter" fill="rgba(144,144,184,0.7)">${agent.role}</text>
+        </g>
+    `;
+}
+
+function showDetail(agentId) {
+    const agent = AGENTS[agentId];
+    const color = COLORS[agent.dept];
+    const panel = document.getElementById('detailPanel');
+    const content = document.getElementById('detailContent');
+
+    let html = `
+        <div class="detail-header">
+            <div class="detail-icon" style="background:${color.bg};">${agent.icon}</div>
+            <div class="detail-name" style="color:${color.main};">${agent.name}</div>
+            <div class="detail-role">${agent.role}</div>
+            <p style="color:var(--text2);font-size:0.85rem;margin-top:8px;">${agent.desc}</p>
+        </div>
+        <div class="detail-section">
+            <h4>KPIs / Scorecard</h4>
+            ${agent.kpis.map(k => `
+                <div class="detail-kpi">
+                    <span class="kpi-label">${k.label}</span>
+                    <span class="kpi-value" style="color:${k.color};">${k.value}</span>
+                </div>
+            `).join('')}
+        </div>
+    `;
+
+    if (agent.subAgents.length > 0) {
+        html += `
+            <div class="detail-section">
+                <h4>Sub-Agentes</h4>
+                <div class="detail-sub-agents">
+                    ${agent.subAgents.map(sa => `
+                        <div class="detail-sub-agent">
+                            <div class="sub-dot" style="background:${sa.color};"></div>
+                            <div>
+                                <div class="sub-name">${sa.name}</div>
+                                <div class="sub-role">${sa.role}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    html += `
+        <div class="detail-section">
+            <h4>Processo Core</h4>
+            <div class="detail-process">
+                ${agent.processes.map((p, i) => `
+                    <div class="process-step">
+                        <span class="step-num" style="background:${color.bg};color:${color.main};">${i+1}</span>
+                        ${p}
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+
+    content.innerHTML = html;
+    panel.classList.add('open');
+}
+
+document.getElementById('detailClose').addEventListener('click', () => {
+    document.getElementById('detailPanel').classList.remove('open');
+});
+
+// ================================================================
+// SIMULATOR
+// ================================================================
+let simRunning = false;
+let simTimeout = null;
+let currentScenario = 'feature';
+
+document.querySelectorAll('.sim-scenario').forEach(sc => {
+    sc.addEventListener('click', () => {
+        document.querySelectorAll('.sim-scenario').forEach(s => s.classList.remove('active'));
+        sc.classList.add('active');
+        currentScenario = sc.dataset.scenario;
+        resetSim();
+    });
+});
+
+document.getElementById('simSpeed').addEventListener('input', (e) => {
+    document.getElementById('speedLabel').textContent = e.target.value + 'x';
+});
+
+document.getElementById('btnRunSim').addEventListener('click', runSimulation);
+document.getElementById('btnResetSim').addEventListener('click', resetSim);
+
+document.getElementById('logToggle').addEventListener('click', () => {
+    document.getElementById('flowLog').classList.toggle('collapsed');
+});
+
+function drawSimulator() {
+    const svg = document.getElementById('simSvg');
+    const w = svg.clientWidth;
+    const h = svg.clientHeight - 200;
+    const cx = w / 2;
+
+    const positions = {
+        master: { x: cx, y: 60 },
+        estrategia: { x: cx - 240, y: 180 },
+        comercial: { x: cx - 80, y: 180 },
+        operacoes: { x: cx + 80, y: 180 },
+        tech: { x: cx + 240, y: 180 },
+        financeiro: { x: cx - 160, y: 300 },
+        pessoas: { x: cx + 160, y: 300 },
+    };
+
+    let html = `
+        <defs>
+            <filter id="sim-glow">
+                <feGaussianBlur stdDeviation="8" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="rgba(124,108,240,0.5)"/>
+            </marker>
+        </defs>
+        <pattern id="sim-grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(34,34,72,0.2)" stroke-width="0.5"/>
+        </pattern>
+        <rect width="100%" height="100%" fill="url(#sim-grid)"/>
+    `;
+
+    // Connection lines
+    const connPairs = [
+        ['master','estrategia'],['master','comercial'],['master','operacoes'],['master','tech'],
+        ['master','financeiro'],['master','pessoas'],
+        ['estrategia','tech'],['comercial','financeiro'],['operacoes','tech'],
+    ];
+
+    connPairs.forEach(([a, b]) => {
+        const pa = positions[a], pb = positions[b];
+        html += `<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"
+                       stroke="rgba(34,34,72,0.4)" stroke-width="1" stroke-dasharray="4 4"
+                       id="conn-${a}-${b}"/>`;
+    });
+
+    // Agent nodes for simulator
+    Object.keys(positions).forEach(k => {
+        const p = positions[k];
+        const agent = AGENTS[k];
+        const color = COLORS[k];
+        html += `
+            <g id="sim-node-${k}" class="agent-node">
+                <circle cx="${p.x}" cy="${p.y}" r="36" fill="${color.bg}" stroke="${color.main}" stroke-width="2" id="sim-circle-${k}"/>
+                <text x="${p.x}" y="${p.y - 3}" text-anchor="middle" font-size="16">${agent.icon}</text>
+                <text x="${p.x}" y="${p.y + 16}" text-anchor="middle"
+                      font-size="8.5" font-family="Inter" font-weight="700" fill="${color.main}">${agent.name}</text>
+                <!-- Status indicator -->
+                <circle cx="${p.x + 26}" cy="${p.y - 26}" r="6" fill="var(--bg)" stroke="${color.main}" stroke-width="1.5" id="sim-status-${k}"/>
+                <circle cx="${p.x + 26}" cy="${p.y - 26}" r="3" fill="rgba(90,90,128,0.4)" id="sim-status-dot-${k}"/>
+            </g>
+        `;
+    });
+
+    // Moving message element (hidden initially)
+    html += `<circle id="sim-particle" r="5" fill="#7c6cf0" filter="url(#sim-glow)" opacity="0"/>`;
+    html += `<text id="sim-action-text" x="${cx}" y="${h + 10}" text-anchor="middle"
+                   font-size="11" font-family="Inter" font-weight="600" fill="var(--text2)" opacity="0"></text>`;
+
+    svg.innerHTML = html;
+}
+
+async function runSimulation() {
+    if (simRunning) return;
+    simRunning = true;
+    document.getElementById('btnRunSim').disabled = true;
+
+    const scenario = SCENARIOS[currentScenario];
+    const logEntries = document.getElementById('logEntries');
+    logEntries.innerHTML = '';
+
+    const svg = document.getElementById('simSvg');
+    const w = svg.clientWidth;
+    const cx = w / 2;
+    const positions = {
+        master: { x: cx, y: 60 },
+        estrategia: { x: cx - 240, y: 180 },
+        comercial: { x: cx - 80, y: 180 },
+        operacoes: { x: cx + 80, y: 180 },
+        tech: { x: cx + 240, y: 180 },
+        financeiro: { x: cx - 160, y: 300 },
+        pessoas: { x: cx + 160, y: 300 },
+    };
+
+    const speed = 6 - parseInt(document.getElementById('simSpeed').value);
+    const baseDelay = speed * 400;
+
+    for (let i = 0; i < scenario.steps.length; i++) {
+        if (!simRunning) break;
+
+        const step = scenario.steps[i];
+        const color = COLORS[step.agent];
+        const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        // Activate agent
+        const statusDot = document.getElementById(`sim-status-dot-${step.agent}`);
+        if (statusDot) {
+            statusDot.setAttribute('fill', color.main);
+        }
+
+        // Animate particle if there's a delegation
+        if (step.to) {
+            const particle = document.getElementById('sim-particle');
+            const from = positions[step.agent];
+            const to = positions[step.to];
+            const toColor = COLORS[step.to];
+
+            particle.setAttribute('fill', color.main);
+            particle.setAttribute('opacity', '1');
+
+            // Create animation
+            const animId = 'anim-' + i;
+            const anim = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+            anim.setAttribute('id', animId);
+            anim.setAttribute('dur', (baseDelay * 0.8) + 'ms');
+            anim.setAttribute('fill', 'freeze');
+            anim.setAttribute('path', `M${from.x},${from.y} L${to.x},${to.y}`);
+            anim.setAttribute('begin', 'indefinite');
+
+            particle.innerHTML = '';
+            particle.appendChild(anim);
+            anim.beginElement();
+
+            // Highlight connection
+            const connId = `conn-${step.agent}-${step.to}`;
+            const connIdAlt = `conn-${step.to}-${step.agent}`;
+            const conn = document.getElementById(connId) || document.getElementById(connIdAlt);
+            if (conn) {
+                conn.setAttribute('stroke', color.main);
+                conn.setAttribute('stroke-width', '2');
+                conn.setAttribute('opacity', '0.8');
+                setTimeout(() => {
+                    conn.setAttribute('stroke', 'rgba(34,34,72,0.4)');
+                    conn.setAttribute('stroke-width', '1');
+                    conn.setAttribute('opacity', '1');
+                }, baseDelay);
+            }
+
+            // Activate target
+            setTimeout(() => {
+                const tDot = document.getElementById(`sim-status-dot-${step.to}`);
+                if (tDot) tDot.setAttribute('fill', toColor.main);
+                particle.setAttribute('opacity', '0');
+            }, baseDelay * 0.8);
+        }
+
+        // Show action text
+        const actionText = document.getElementById('sim-action-text');
+        if (actionText) {
+            actionText.textContent = step.action;
+            actionText.setAttribute('fill', color.main);
+            actionText.setAttribute('opacity', '1');
+        }
+
+        // Pulse the active circle
+        const circle = document.getElementById(`sim-circle-${step.agent}`);
+        if (circle) {
+            circle.setAttribute('stroke-width', '3');
+            circle.setAttribute('filter', 'url(#sim-glow)');
+            setTimeout(() => {
+                circle.setAttribute('stroke-width', '2');
+                circle.removeAttribute('filter');
+            }, baseDelay * 0.7);
+        }
+
+        // Log entry
+        const typeColors = {
+            receive: '#40a0f0', process: '#a8a0ff', delegate: '#00d4c8',
+            report: '#40e090', broadcast: '#f0c040', alert: '#f04060', escalate: '#f08050'
+        };
+        const typeLabels = {
+            receive: 'RECV', process: 'PROC', delegate: 'DLGT',
+            report: 'REPT', broadcast: 'CAST', alert: 'ALRT', escalate: 'ESCL'
+        };
+
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+            <span class="log-time">${time}</span>
+            <span class="log-agent" style="color:${color.main};min-width:100px;">${AGENTS[step.agent].name}</span>
+            <span style="color:${typeColors[step.type]};font-weight:600;min-width:40px;">[${typeLabels[step.type]}]</span>
+            ${step.to ? `<span class="log-arrow">→ ${AGENTS[step.to].name}</span>` : ''}
+            <span class="log-action">${step.action}</span>
+        `;
+        logEntries.appendChild(entry);
+        logEntries.scrollTop = logEntries.scrollHeight;
+
+        await sleep(baseDelay);
+    }
+
+    // Done
+    const actionText = document.getElementById('sim-action-text');
+    if (actionText) {
+        actionText.textContent = '✓ Simulacao concluida!';
+        actionText.setAttribute('fill', '#40e090');
+    }
+
+    simRunning = false;
+    document.getElementById('btnRunSim').disabled = false;
+}
+
+function resetSim() {
+    simRunning = false;
+    document.getElementById('btnRunSim').disabled = false;
+    document.getElementById('logEntries').innerHTML = '';
+    drawSimulator();
+}
+
+function sleep(ms) {
+    return new Promise(resolve => {
+        simTimeout = setTimeout(resolve, ms);
+    });
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+function drawDashboard() {
+    const grid = document.getElementById('dashGrid');
+
+    const deptCards = Object.keys(AGENTS).filter(k => k !== 'master').map(k => {
+        const agent = AGENTS[k];
+        const color = COLORS[k];
+        return `
+            <div class="dash-card">
+                <div class="dash-card-header">
+                    <h4>${agent.icon} ${agent.role}</h4>
+                    <span class="dash-badge" style="background:${color.bg};color:${color.main};">Ativo</span>
+                </div>
+                ${agent.kpis.map(kpi => `
+                    <div class="dash-metric">
+                        <span class="m-label">${kpi.label}</span>
+                        <span class="m-value" style="color:${kpi.color};">${kpi.value}</span>
+                    </div>
+                `).join('')}
+                <div class="dash-bar">
+                    <div class="dash-bar-fill" style="width:${65 + Math.random()*30}%;background:${color.main};"></div>
+                </div>
+                <div style="margin-top:12px;font-size:0.75rem;color:var(--text3);">
+                    ${agent.subAgents.length} sub-agentes ativos
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Activity feed
+    const activities = [
+        { icon: '🎯', bg: COLORS.estrategia.bg, text: '<strong>@po</strong> criou Story 2.5: Integracao WhatsApp', time: '2min' },
+        { icon: '💻', bg: COLORS.tech.bg, text: '<strong>@dev</strong> abriu PR #142: feat: webhook handler', time: '5min' },
+        { icon: '🚀', bg: COLORS.comercial.bg, text: '<strong>@vendas</strong> fechou deal: Empresa XYZ (R$4.8k/m)', time: '12min' },
+        { icon: '⚙️', bg: COLORS.operacoes.bg, text: '<strong>@qa</strong> aprovou: 47 testes passando, 0 bugs', time: '18min' },
+        { icon: '💰', bg: COLORS.financeiro.bg, text: '<strong>@faturamento</strong> emitiu NF #1847 para Cliente ABC', time: '25min' },
+        { icon: '👥', bg: COLORS.pessoas.bg, text: '<strong>@recrutamento</strong> agendou 3 entrevistas para dev senior', time: '31min' },
+        { icon: '🤖', bg: COLORS.master.bg, text: '<strong>@aios-master</strong> resolveu conflito de prioridade: Growth vs Tech Debt', time: '45min' },
+        { icon: '💻', bg: COLORS.tech.bg, text: '<strong>@devops</strong> deploy v2.4.1 em producao - zero downtime', time: '1h' },
+    ];
+
+    const activityFeed = `
+        <div class="dash-card activity-feed">
+            <div class="dash-card-header">
+                <h4>📡 Feed de Atividades</h4>
+                <span class="dash-badge" style="background:rgba(64,224,144,0.1);color:#40e090;">Tempo Real</span>
+            </div>
+            ${activities.map(a => `
+                <div class="activity-item">
+                    <div class="activity-avatar" style="background:${a.bg};">${a.icon}</div>
+                    <div class="activity-text">${a.text}</div>
+                    <div class="activity-time">${a.time}</div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+
+    // Master overview card
+    const masterCard = `
+        <div class="dash-card" style="border-color:rgba(124,108,240,0.3);">
+            <div class="dash-card-header">
+                <h4>🤖 @aios-master Overview</h4>
+                <span class="dash-badge" style="background:rgba(124,108,240,0.15);color:#a8a0ff;">Integrator</span>
+            </div>
+            <div class="dash-metric">
+                <span class="m-label">Agentes ativos</span>
+                <span class="m-value" style="color:#40e090;">26/26</span>
+            </div>
+            <div class="dash-metric">
+                <span class="m-label">Tasks em andamento</span>
+                <span class="m-value" style="color:#40a0f0;">14</span>
+            </div>
+            <div class="dash-metric">
+                <span class="m-label">Conflitos pendentes</span>
+                <span class="m-value" style="color:#f0c040;">1</span>
+            </div>
+            <div class="dash-metric">
+                <span class="m-label">Sprint progress</span>
+                <span class="m-value" style="color:#a8a0ff;">68%</span>
+            </div>
+            <div class="dash-bar">
+                <div class="dash-bar-fill" style="width:68%;background:linear-gradient(90deg,#7c6cf0,#00d4c8);"></div>
+            </div>
+        </div>
+    `;
+
+    grid.innerHTML = masterCard + deptCards + activityFeed;
+}
+
+// ================================================================
+// INIT
+// ================================================================
+window.addEventListener('resize', () => {
+    const activePage = document.querySelector('.page.active');
+    if (activePage.id === 'page-orgchart') drawOrgChart();
+    if (activePage.id === 'page-simulator') drawSimulator();
+});
+
+drawOrgChart();
+</script>
+</body>
+</html>

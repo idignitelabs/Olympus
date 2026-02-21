@@ -1,0 +1,28 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/task-reminders",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-summary",
+      "schedule": "0 9 * * 1"
+    },
+    {
+      "path": "/api/cron/weekly-report",
+      "schedule": "30 9 * * 1"
+    },
+    {
+      "path": "/api/cron/daily-insights",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/stale-tasks",
+      "schedule": "0 10 * * 3"
+    },
+    {
+      "path": "/api/cron/recurrent-tasks",
+      "schedule": "0 7 * * *"
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+workflow:
+  id: department-creation-workflow
+  name: Department Creation Workflow
+  version: "1.0"
+  description: >-
+    End-to-end workflow for creating a fully operational department.
+    Orchestrates TASK-ORG-002 (Define KPIs), TASK-ORG-003 (Create Org Agent),
+    and TASK-ORG-004 (Create Department). Takes a department from definition
+    to operational status.
+  type: generic
+
+  metadata:
+    elicit: true
+    confirmation_required: true
+    task_ref: "org/tasks/create-department.md"
+    task_id: TASK-ORG-004
+    sub_tasks:
+      - "org/tasks/define-kpis.md (TASK-ORG-002)"
+      - "org/tasks/create-org-agent.md (TASK-ORG-003)"
+
+  execution_modes:
+    - mode: yolo
+      description: Create everything autonomously with minimal interaction
+      prompts: 1-3
+    - mode: interactive
+      description: Confirm at each major phase, review agent creations
+      prompts: 10-20
+      default: true
+    - mode: preflight
+      description: Full planning before any creation — review all decisions upfront
+      prompts: 15-25
+
+  # ========================================================================
+  # PHASES
+  # ========================================================================
+  phases:
+    - phase_1: Validate Definition
+    - phase_2: Create Directory Structure
+    - phase_3: Define KPIs & Scorecard
+    - phase_4: Create Director Agent
+    - phase_5: Create Specialist Agents
+    - phase_6: Configure Routing
+    - phase_7: Validate Readiness
+    - phase_8: Register & Activate
+
+  # ========================================================================
+  # SEQUENCE
+  # ========================================================================
+  sequence:
+    # Phase 1 — Validate
+    - step: validate_definition
+      id: validate
+      phase: 1
+      agent: org-master
+      action: Validate department definition against schema
+      notes: |
+        Load department from department-definitions.md.
+        Validate against department-schema.yaml:
+          - All required sections present (meta, scope, agents, routing)
+          - No scope overlap with existing operational departments
+          - Agent IDs are unique across all departments
+          - Routing keywords don't significantly overlap
+          - External agents (existing + squad) exist at referenced locations
+
+        Decision:
+          PASS → Continue
+          WARN → Continue with notes
+          BLOCK → Halt and report issues
+      output:
+        validation_result: "pass | warn | block"
+        issues: "list of issues (if any)"
+      elicit:
+        condition: "validation_result == 'warn'"
+        question: "Definition has warnings. Continue anyway?"
+        options:
+          - "Yes, continue (warnings documented)"
+          - "No, fix issues first"
+
+    # Phase 2 — Create Structure
+    - step: create_structure
+      id: structure
+      phase: 2
+      agent: org-master
+      action: Create department directory and config.yaml
+      depends_on: [validate]
+      notes: |
+        Create directory tree:
+          org/departments/{dept_id}/
+          ├── config.yaml
+          ├── agents/
+          ├── processes/
+          └── templates/
+
+        Generate config.yaml from department definition:
+          - Meta section (id, name, mission, vision, status)
+          - Agent roster (existing, squad, new, director)
+          - Routing configuration
+          - Scorecard reference (pending)
+          - Collaboration matrix
+      output:
+        directory_created: "true | false"
+        config_generated: "true | false"
+
+    # Phase 3 — Define KPIs
+    - step: define_kpis
+      id: kpis
+      phase: 3
+      agent: org-master
+      action: "Execute TASK-ORG-002 (Define KPIs) for this department"
+      depends_on: [structure]
+      delegates_to: TASK-ORG-002
+      notes: |
+        Delegate to Define KPIs task:
+          Input: department_id
+          Process: 7-step KPI definition (Rocks, weekly, monthly, health score)
+          Output: org/departments/{dept_id}/scorecard.md
+
+        This phase is optional but recommended.
+        Can be deferred if department needs to be operational first.
+      elicit:
+        question: "Define KPIs for {department_name} now?"
+        options:
+          - "Yes, define now (Recommended)"
+          - "Defer to later"
+      output:
+        scorecard_created: "true | false | deferred"
+
+    # Phase 4 — Create Director
+    - step: create_director
+      id: director
+      phase: 4
+      agent: org-master
+      action: "Create director agent if required (TASK-ORG-003)"
+      depends_on: [structure]
+      condition: "department.director.required == true"
+      delegates_to: TASK-ORG-003
+      notes: |
+        IF department.director.required == true:
+          Execute TASK-ORG-003 (Create Org Agent):
+            Input: agent_id = "{dept}-director", type = "director"
+            Template: org/templates/department-orchestrator-template.md
+            Process: 9-phase agent creation
+
+          Director is created BEFORE specialists so it can be
+          configured to coordinate them as they are created.
+
+        IF department.director.required == false:
+          Skip this phase entirely.
+      elicit:
+        condition: "department.director.required == true"
+        question: "Create @{dept}-director now?"
+        options:
+          - "Yes, create director (Recommended)"
+          - "Create specialists first, director last"
+          - "Skip director (create later)"
+      output:
+        director_created: "true | false | skipped"
+        director_quality_score: "0.0-10.0 (if created)"
+
+    # Phase 5 — Create Specialists
+    - step: create_specialists
+      id: specialists
+      phase: 5
+      agent: org-master
+      action: "Create each new specialist agent iteratively (TASK-ORG-003)"
+      depends_on: [structure]
+      delegates_to: TASK-ORG-003
+      notes: |
+        For each agent in department.agents.new (sorted by priority):
+          1. Execute TASK-ORG-003 (Create Org Agent):
+             Input: agent_id, department_id, agent_role, type = "specialist"
+             Template: org/templates/org-agent-template.md
+             Process: 9-phase agent creation
+
+          2. After each agent:
+             - Verify quality gate passed (>= 7.0)
+             - Update agent status in config: planned → active
+             - Update total_count
+
+        Order: high priority first, then medium, then low.
+        Each agent creation is a complete TASK-ORG-003 execution.
+      elicit:
+        question: "Create {count} specialist agents? Order: {agent_list}"
+        options:
+          - "Create all (Recommended)"
+          - "Create high-priority only"
+          - "Create one at a time (confirm each)"
+          - "Skip (create later)"
+      output:
+        agents_created: "count"
+        agents_passed_quality: "count"
+        agents_failed: "list (if any)"
+
+    # Phase 6 — Configure Routing
+    - step: configure_routing
+      id: routing
+      phase: 6
+      agent: org-master
+      action: Configure internal and external routing for the department
+      depends_on: [director, specialists]
+      notes: |
+        1. Internal routing:
+           IF director exists:
+             mode: orchestrated
+             All requests go through director
+           ELSE:
+             mode: direct
+             @org-master routes to specialist based on keyword/intent match
+
+        2. Routing rules:
+           Map each agent's role keywords to routing patterns
+           Define fallback agent (first existing or first new by priority)
+
+        3. External routing:
+           Verify department keywords in org-config.yaml
+           Check for overlap with other departments
+           Update org-request-routing workflow if needed
+
+        4. Update config.yaml with routing section
+      output:
+        routing_configured: "true | false"
+        routing_mode: "direct | orchestrated"
+        conflicts: "list (if any)"
+
+    # Phase 7 — Validate Readiness
+    - step: validate_readiness
+      id: readiness
+      phase: 7
+      agent: org-master
+      action: Run department readiness checklist
+      depends_on: [kpis, director, specialists, routing]
+      notes: |
+        Execute org/checklists/department-readiness-checklist.md:
+          Section 1: Definition Validation — schema compliance
+          Section 2: Directory Structure — all files/dirs exist
+          Section 3: Agent Readiness — all agents pass quality gate
+          Section 4: KPI/Scorecard — scorecard defined (or deferred)
+          Section 5: Routing Configuration — no conflicts, fallback set
+          Section 6: Collaboration Matrix — cross-dept patterns defined
+          Section 7: Process Documentation — basic SOPs exist
+          Section 8: Final Sign-off — overall readiness score
+
+        Result:
+          BLOCK items must all pass
+          WARN items documented
+          Overall score calculated
+      elicit:
+        question: "Readiness check complete. Score: {score}. Accept?"
+        options:
+          - "Accept and activate department"
+          - "Review failed items"
+          - "Fix and re-validate"
+      output:
+        readiness_score: "0-100%"
+        block_items_passed: "true | false"
+        warn_items: "list"
+
+    # Phase 8 — Register
+    - step: register_and_activate
+      id: register
+      phase: 8
+      agent: org-master
+      action: Register department as operational in org-config
+      depends_on: [readiness]
+      condition: "block_items_passed == true"
+      notes: |
+        1. Update org/org-config.yaml:
+           - Department status: planning → operational
+           - Agent counts updated
+           - Tier system counts updated
+
+        2. Update department-definitions.md:
+           - Agent statuses: planned → active
+           - Director status: planned → active (if created)
+
+        3. Generate completion report:
+           - Department summary
+           - Agents created (count, names, scores)
+           - KPI status
+           - Routing configuration
+           - Readiness score
+           - Next steps
+
+        4. Notify user of completion
+      output:
+        department_status: "operational"
+        completion_report: "summary document"
+
+  # ========================================================================
+  # FEEDBACK LOOPS
+  # ========================================================================
+  feedback_loops:
+    - name: agent_creation_retry
+      trigger: "Agent fails quality gate"
+      action: "Fix issues and re-run TASK-ORG-003 Phase 4"
+      max_retries: 3
+      on_max_retries: "Skip agent, document as deferred"
+
+    - name: readiness_retry
+      trigger: "Readiness check has BLOCK failures"
+      action: "Fix blocking items and re-run checklist"
+      max_retries: 2
+      on_max_retries: "Report to user for manual resolution"
+
+    - name: routing_conflict
+      trigger: "Keyword overlap detected with another department"
+      action: "Adjust keywords, re-validate routing"
+      max_retries: 2
+      on_max_retries: "Accept with documented overlap warning"
+
+  # ========================================================================
+  # QUALITY GATES
+  # ========================================================================
+  quality_gates:
+    definition_valid:
+      description: "Department definition passes schema validation"
+      severity: BLOCK
+    agents_quality:
+      description: "All created agents score >= 7.0"
+      severity: BLOCK
+    routing_conflict_free:
+      description: "No BLOCK-level routing conflicts"
+      severity: BLOCK
+    scorecard_defined:
+      description: "KPI scorecard exists (or documented deferral)"
+      severity: WARN
+    readiness_passed:
+      description: "Department readiness checklist passes"
+      severity: BLOCK
+
+  # ========================================================================
+  # FLOW DIAGRAM
+  # ========================================================================
+  flow_diagram: |
+    ```mermaid
+    flowchart TD
+        A[Department Definition] --> B[Validate Definition]
+        B -->|BLOCK| X[Halt - Fix Definition]
+        B -->|PASS/WARN| C[Create Directory + config.yaml]
+
+        C --> D{Director Required?}
+        D -->|Yes| E[Create Director - TASK-ORG-003]
+        D -->|No| F[Skip Director]
+
+        C --> G[Define KPIs - TASK-ORG-002]
+        G --> H[scorecard.md]
+
+        E --> I[Create Specialists - TASK-ORG-003]
+        F --> I
+        I --> J{All Pass Quality Gate?}
+        J -->|No| K[Fix & Retry - max 3]
+        K --> I
+        J -->|Yes| L[Configure Routing]
+
+        L --> M[Validate Readiness]
+        H --> M
+        M -->|BLOCK failures| N[Fix & Re-validate]
+        N --> M
+        M -->|PASS| O[Register in org-config]
+        O --> P[Department Operational]
+    ```
+
+  # ========================================================================
+  # DECISION GUIDANCE
+  # ========================================================================
+  when_to_use:
+    - "Creating a new department from its definition"
+    - "Bootstrapping a department with all its agents"
+    - "Full department setup including KPIs, agents, and routing"
+
+  when_not_to_use:
+    - "Adding a single agent to an existing department (use TASK-ORG-003)"
+    - "Updating KPIs for an existing department (use TASK-ORG-002)"
+    - "Just configuring routing (do manually)"
+    - "Department already exists and is operational"
+
+# Department Creation Workflow v1.0 — Ignite OS

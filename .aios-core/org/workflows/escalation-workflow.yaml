@@ -1,0 +1,299 @@
+workflow:
+  id: escalation-workflow
+  name: Issue Escalation Workflow
+  version: "1.0"
+  description: >-
+    Handles escalation of unresolved issues through the organizational hierarchy.
+    Follows the escalation path: specialist → director → org-master → user.
+    Ensures issues are resolved at the lowest appropriate level.
+  type: generic
+
+  metadata:
+    elicit: true
+    confirmation_required: true
+    protocol_ref: "org/data/communication-protocols.md"
+
+  execution_modes:
+    - mode: auto
+      description: Automatic escalation following rules (no human in the loop until user level)
+      prompts: 0-1
+    - mode: interactive
+      description: Confirm each escalation step
+      prompts: 2-5
+      default: true
+
+  # ========================================================================
+  # ESCALATION LEVELS
+  # ========================================================================
+  escalation_levels:
+    max_depth: 4
+    path:
+      - level: 1
+        handler: specialist
+        description: "Agent attempts to resolve within their domain"
+        timeout: "1 interaction cycle"
+      - level: 2
+        handler: director
+        condition: "department has director"
+        description: "Director coordinates resolution within department"
+        timeout: "1 interaction cycle"
+        skip_when: "department has no director → escalate to level 3"
+      - level: 3
+        handler: org-master
+        description: "Org-master coordinates cross-department or re-routes"
+        timeout: "1 interaction cycle"
+      - level: 4
+        handler: user
+        description: "User makes final decision"
+        timeout: "N/A (waits for user)"
+
+  # ========================================================================
+  # PHASES
+  # ========================================================================
+  phases:
+    - phase_1: Classify Issue
+    - phase_2: Determine Handler
+    - phase_3: Investigate
+    - phase_4: Resolve
+    - phase_5: Escalate Further
+    - phase_6: Close
+
+  # ========================================================================
+  # SEQUENCE
+  # ========================================================================
+  sequence:
+    # Phase 1 — Classify
+    - step: classify_issue
+      id: classify
+      phase: 1
+      agent: "{current_agent}"
+      action: Classify the issue type and severity
+      notes: |
+        Issue types:
+          - out_of_scope: Request doesn't match agent's domain
+          - blocked: Agent cannot proceed (missing info, dependency)
+          - conflict: Conflicting requirements between departments
+          - quality_failure: Output doesn't meet quality standards
+          - unknown: Cannot categorize the issue
+
+        Severity:
+          - low: Can work around, not blocking
+          - medium: Blocking current task, has workaround
+          - high: Blocking, no workaround
+          - critical: Blocking multiple tasks or departments
+      output:
+        issue_type: "classified type"
+        severity: "low | medium | high | critical"
+        current_level: "1-4"
+        description: "what went wrong"
+
+    # Phase 2 — Determine Handler
+    - step: determine_handler
+      id: determine
+      phase: 2
+      agent: "{current_agent}"
+      action: Determine who should handle this escalation
+      depends_on: [classify]
+      notes: |
+        Decision tree:
+          IF issue_type == out_of_scope:
+            → Re-route via org-request-routing workflow
+            → Handler: @org-master (level 3)
+
+          IF issue_type == blocked:
+            → IF same department can resolve → director (level 2)
+            → IF cross-department → @org-master (level 3)
+            → IF missing user input → user (level 4)
+
+          IF issue_type == conflict:
+            → Always @org-master (level 3) for mediation
+            → If unresolvable → user (level 4)
+
+          IF issue_type == quality_failure:
+            → Return to originating agent with feedback (level 1)
+            → If 2nd failure → director (level 2)
+            → If 3rd failure → @org-master (level 3)
+
+          IF issue_type == unknown:
+            → @org-master (level 3) for triage
+      output:
+        handler: "agent ID"
+        handler_level: "1-4"
+        action_type: "reroute | investigate | mediate | fix | ask_user"
+
+    # Phase 3 — Investigate
+    - step: investigate
+      id: investigate
+      phase: 3
+      agent: "{handler}"
+      action: Handler investigates the issue
+      depends_on: [determine]
+      notes: |
+        Handler performs investigation:
+          1. Review the original request and context
+          2. Understand what the reporting agent attempted
+          3. Identify root cause:
+             - Missing information
+             - Wrong routing
+             - Conflicting requirements
+             - Technical limitation
+             - Process gap
+          4. Determine if resolvable at this level
+
+        IF resolvable → proceed to resolve (Phase 4)
+        IF not resolvable → proceed to escalate (Phase 5)
+      output:
+        root_cause: "identified cause"
+        resolvable: "true | false"
+        resolution_plan: "proposed fix"
+
+    # Phase 4 — Resolve
+    - step: resolve
+      id: resolve
+      phase: 4
+      agent: "{handler}"
+      action: Implement resolution
+      depends_on: [investigate]
+      condition: "resolvable == true"
+      notes: |
+        Resolution actions by type:
+          out_of_scope: Re-route to correct department/agent
+          blocked: Provide missing information or remove dependency
+          conflict: Mediate and propose compromise
+          quality_failure: Provide feedback and re-execute
+          unknown: Classify and route appropriately
+
+        After resolution:
+          1. Notify reporting agent of resolution
+          2. Resume original task if applicable
+          3. Document resolution for future reference
+          4. Proceed to close (Phase 6)
+      output:
+        resolution: "what was done"
+        original_task_resumed: "true | false"
+
+    # Phase 5 — Escalate Further
+    - step: escalate_further
+      id: escalate
+      phase: 5
+      agent: "{handler}"
+      action: Escalate to next level if not resolvable
+      depends_on: [investigate]
+      condition: "resolvable == false"
+      notes: |
+        Escalation rules:
+          1. Package issue with full context:
+             - Original request
+             - Investigation findings
+             - What was tried
+             - Why it failed
+             - Recommended action
+
+          2. Route to next level:
+             level 1 (specialist) → level 2 (director) or level 3 (@org-master)
+             level 2 (director) → level 3 (@org-master)
+             level 3 (@org-master) → level 4 (user)
+
+          3. IF already at level 4 (user):
+             Present full diagnostics and options
+             User decides: retry, skip, or defer
+
+        Max escalation depth: 4 levels
+        IF issue cycles back without resolution after full escalation:
+          HALT and document as known issue
+      elicit:
+        condition: "handler_level == 4"
+        question: "This issue could not be resolved automatically. What would you like to do?"
+        options:
+          - "Retry with different approach"
+          - "Skip this task and continue"
+          - "Defer for manual resolution later"
+          - "Provide additional context"
+      output:
+        escalated_to: "agent ID or user"
+        escalation_context: "packaged issue + investigation"
+
+    # Phase 6 — Close
+    - step: close_issue
+      id: close
+      phase: 6
+      agent: "{handler}"
+      action: Close the escalation and document outcome
+      depends_on: [resolve, escalate]
+      notes: |
+        Close the escalation:
+          1. Document outcome:
+             - Issue type, severity, root cause
+             - Resolution (or escalation path)
+             - Time to resolve
+             - Lessons learned
+          2. Update any affected scorecard metrics
+          3. If pattern detected (same issue recurring):
+             - Flag for process improvement
+             - Suggest SOP update
+          4. Notify all involved agents of closure
+      output:
+        status: "resolved | escalated_to_user | deferred | halted"
+        documentation: "issue summary and resolution"
+
+  # ========================================================================
+  # QUALITY GATES
+  # ========================================================================
+  quality_gates:
+    resolution_rate:
+      description: "Percentage of issues resolved before reaching user"
+      target: ">= 80%"
+    escalation_depth:
+      description: "Average escalation level at resolution"
+      target: "<= 2.0 (most resolved at specialist or director level)"
+    time_to_resolution:
+      description: "Average time from issue detection to resolution"
+      target: "< 3 interaction cycles"
+
+  # ========================================================================
+  # FLOW DIAGRAM
+  # ========================================================================
+  flow_diagram: |
+    ```mermaid
+    flowchart TD
+        A[Issue Detected] --> B[Classify Issue]
+        B --> C[Determine Handler]
+        C -->|Level 1| D[@specialist]
+        C -->|Level 2| E[@director]
+        C -->|Level 3| F[@org-master]
+        C -->|Level 4| G[User]
+
+        D --> H{Investigate}
+        E --> H
+        F --> H
+
+        H -->|Resolvable| I[Resolve]
+        H -->|Not Resolvable| J[Escalate Further]
+
+        I --> K[Close Issue]
+        J -->|Next Level| C
+        J -->|Max Depth| G
+
+        G --> L{User Decision}
+        L -->|Retry| H
+        L -->|Skip| K
+        L -->|Defer| K
+    ```
+
+  # ========================================================================
+  # DECISION GUIDANCE
+  # ========================================================================
+  when_to_use:
+    - "Agent encounters an issue outside their domain"
+    - "Task fails after retry"
+    - "Cross-department conflict needs mediation"
+    - "Quality gate failure on second attempt"
+    - "Missing information blocks progress"
+
+  when_not_to_use:
+    - "Normal routing decisions (use org-request-routing)"
+    - "First-time task failures (agent should retry first)"
+    - "User asks a question (not an issue)"
+    - "Configuration or setup problems (fix directly)"
+
+# Issue Escalation Workflow v1.0 — Ignite OS

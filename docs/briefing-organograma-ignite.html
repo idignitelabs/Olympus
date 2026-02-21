@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ignite - Briefing Organizacional | Agentes IA</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #1f1f35;
+            --accent-primary: #6c5ce7;
+            --accent-secondary: #a29bfe;
+            --accent-green: #00cec9;
+            --accent-orange: #e17055;
+            --accent-pink: #fd79a8;
+            --accent-yellow: #fdcb6e;
+            --accent-blue: #74b9ff;
+            --accent-red: #ff6b6b;
+            --text-primary: #e8e8f0;
+            --text-secondary: #8888a8;
+            --text-muted: #5a5a7a;
+            --border: #2a2a40;
+            --gradient-1: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            --gradient-2: linear-gradient(135deg, #00cec9, #55efc4);
+            --gradient-3: linear-gradient(135deg, #e17055, #fdcb6e);
+            --gradient-4: linear-gradient(135deg, #fd79a8, #a29bfe);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(circle at 25% 25%, rgba(108, 92, 231, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(0, 206, 201, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 80px 24px;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(108, 92, 231, 0.15), transparent 70%);
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: rgba(108, 92, 231, 0.15);
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--accent-secondary);
+            margin-bottom: 32px;
+            letter-spacing: 0.5px;
+        }
+
+        .badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #fff 0%, #a29bfe 50%, #00cec9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin-bottom: 48px;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .scroll-indicator .arrow {
+            width: 24px;
+            height: 24px;
+            border-right: 2px solid var(--text-muted);
+            border-bottom: 2px solid var(--text-muted);
+            transform: rotate(45deg);
+        }
+
+        /* Section styling */
+        section {
+            padding: 100px 0;
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-primary);
+            margin-bottom: 16px;
+        }
+
+        .section-label::before {
+            content: '';
+            width: 24px;
+            height: 2px;
+            background: var(--accent-primary);
+        }
+
+        section h2 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 800;
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        section .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin-bottom: 60px;
+        }
+
+        /* Problem Section */
+        .problem-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 48px;
+        }
+
+        .problem-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: all 0.3s ease;
+        }
+
+        .problem-card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(108, 92, 231, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .problem-card .icon {
+            font-size: 2rem;
+            margin-bottom: 16px;
+        }
+
+        .problem-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .problem-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Research Models Section */
+        .models-container {
+            display: grid;
+            gap: 32px;
+        }
+
+        .model-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 40px;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .model-card:hover {
+            border-color: rgba(108, 92, 231, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .model-card {
+                grid-template-columns: 1fr;
+                padding: 28px;
+            }
+        }
+
+        .model-info .model-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .model-info .model-origin {
+            font-size: 0.85rem;
+            color: var(--accent-secondary);
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .model-info .model-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .model-principles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .principle-tag {
+            padding: 6px 14px;
+            background: rgba(108, 92, 231, 0.12);
+            border: 1px solid rgba(108, 92, 231, 0.25);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--accent-secondary);
+        }
+
+        .model-visual {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            font-family: monospace;
+            font-size: 0.82rem;
+            color: var(--accent-green);
+            line-height: 1.6;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        .model-visual .comment {
+            color: var(--text-muted);
+        }
+
+        .model-visual .highlight {
+            color: var(--accent-yellow);
+        }
+
+        .model-visual .keyword {
+            color: var(--accent-pink);
+        }
+
+        /* Proposed Structure */
+        .strategy-intro {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.1), rgba(0, 206, 201, 0.1));
+            border: 1px solid rgba(108, 92, 231, 0.2);
+            border-radius: 20px;
+            padding: 48px;
+            margin-bottom: 60px;
+            text-align: center;
+        }
+
+        .strategy-intro h3 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .strategy-intro p {
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+            font-size: 1.05rem;
+        }
+
+        /* Org Chart */
+        .org-chart {
+            margin: 60px 0;
+        }
+
+        .org-level {
+            margin-bottom: 48px;
+        }
+
+        .org-level-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            padding-left: 4px;
+        }
+
+        .org-level-connector {
+            width: 2px;
+            height: 32px;
+            background: linear-gradient(to bottom, var(--accent-primary), transparent);
+            margin: 0 auto 0;
+        }
+
+        /* CEO Card */
+        .ceo-card {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.2), rgba(162, 155, 254, 0.1));
+            border: 2px solid rgba(108, 92, 231, 0.4);
+            border-radius: 20px;
+            padding: 32px 40px;
+            text-align: center;
+            max-width: 500px;
+            margin: 0 auto 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ceo-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-1);
+        }
+
+        .ceo-card .agent-name {
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        .ceo-card .agent-role {
+            color: var(--accent-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .ceo-card .agent-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        /* Department Grid */
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+        }
+
+        .dept-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dept-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .dept-header {
+            padding: 24px 28px 16px;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+        }
+
+        .dept-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .dept-header .dept-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .dept-header h4 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .dept-header .dept-agent {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 4px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .dept-header .dept-mission {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .dept-body {
+            padding: 20px 28px 28px;
+        }
+
+        .sub-agent {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(42, 42, 64, 0.5);
+        }
+
+        .sub-agent:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .sub-agent-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 7px;
+            flex-shrink: 0;
+        }
+
+        .sub-agent-info h5 {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .sub-agent-info .sub-role {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .sub-agent-info .sub-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .sub-agent-info .sub-tools span {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            color: var(--text-muted);
+        }
+
+        /* Color variations for departments */
+        .dept-strategy .dept-header::before { background: var(--gradient-1); }
+        .dept-strategy .dept-agent { background: rgba(108, 92, 231, 0.15); color: var(--accent-secondary); }
+        .dept-strategy .sub-agent-indicator { background: var(--accent-primary); }
+
+        .dept-commercial .dept-header::before { background: var(--gradient-2); }
+        .dept-commercial .dept-agent { background: rgba(0, 206, 201, 0.15); color: var(--accent-green); }
+        .dept-commercial .sub-agent-indicator { background: var(--accent-green); }
+
+        .dept-ops .dept-header::before { background: var(--gradient-3); }
+        .dept-ops .dept-agent { background: rgba(225, 112, 85, 0.15); color: var(--accent-orange); }
+        .dept-ops .sub-agent-indicator { background: var(--accent-orange); }
+
+        .dept-finance .dept-header::before { background: linear-gradient(135deg, #fdcb6e, #f39c12); }
+        .dept-finance .dept-agent { background: rgba(253, 203, 110, 0.15); color: var(--accent-yellow); }
+        .dept-finance .sub-agent-indicator { background: var(--accent-yellow); }
+
+        .dept-people .dept-header::before { background: var(--gradient-4); }
+        .dept-people .dept-agent { background: rgba(253, 121, 168, 0.15); color: var(--accent-pink); }
+        .dept-people .sub-agent-indicator { background: var(--accent-pink); }
+
+        .dept-tech .dept-header::before { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .dept-tech .dept-agent { background: rgba(116, 185, 255, 0.15); color: var(--accent-blue); }
+        .dept-tech .sub-agent-indicator { background: var(--accent-blue); }
+
+        /* Implementation Roadmap */
+        .roadmap {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .roadmap::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent-primary), var(--accent-green), var(--accent-orange), var(--accent-pink));
+        }
+
+        .roadmap-phase {
+            position: relative;
+            margin-bottom: 48px;
+            padding: 28px 32px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .roadmap-phase:hover {
+            border-color: rgba(108, 92, 231, 0.3);
+        }
+
+        .roadmap-phase::before {
+            content: '';
+            position: absolute;
+            left: -33px;
+            top: 32px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 3px solid var(--accent-primary);
+            background: var(--bg-primary);
+        }
+
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .phase-number {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 6px;
+            background: rgba(108, 92, 231, 0.15);
+            color: var(--accent-secondary);
+        }
+
+        .phase-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .phase-duration {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .phase-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+        }
+
+        .phase-tasks {
+            list-style: none;
+        }
+
+        .phase-tasks li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .phase-tasks li::before {
+            content: '>';
+            color: var(--accent-green);
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        /* Principles Section */
+        .principles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .principle-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .principle-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(108, 92, 231, 0.3);
+        }
+
+        .principle-card .p-icon {
+            font-size: 2.2rem;
+            margin-bottom: 12px;
+        }
+
+        .principle-card h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .principle-card p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            text-align: center;
+            padding: 100px 24px;
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.15), rgba(0, 206, 201, 0.1));
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            border-radius: 24px;
+            padding: 60px 48px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .cta-box h2 {
+            font-size: 2rem;
+            margin-bottom: 16px;
+        }
+
+        .cta-box p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 32px;
+        }
+
+        .cta-steps {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+
+        .cta-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .cta-step .step-num {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--gradient-1);
+            border-radius: 50%;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 24px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 40px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .comparison-table th {
+            background: rgba(108, 92, 231, 0.15);
+            padding: 16px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--accent-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-table td {
+            padding: 14px 20px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(42, 42, 64, 0.5);
+            background: var(--bg-card);
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .comparison-table td:first-child {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .check { color: var(--accent-green); }
+        .cross { color: var(--accent-red); }
+
+        /* Flow Diagram */
+        .flow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 40px 0;
+            padding: 32px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .flow-node {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .flow-arrow {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        .flow-ceo { background: rgba(108, 92, 231, 0.2); border: 1px solid rgba(108, 92, 231, 0.4); color: var(--accent-secondary); }
+        .flow-dept { background: rgba(0, 206, 201, 0.15); border: 1px solid rgba(0, 206, 201, 0.3); color: var(--accent-green); }
+        .flow-agent { background: rgba(253, 203, 110, 0.15); border: 1px solid rgba(253, 203, 110, 0.3); color: var(--accent-yellow); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dept-grid {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            .cta-steps {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Selection */
+        ::selection {
+            background: rgba(108, 92, 231, 0.3);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="badge">Briefing Estrategico</div>
+        <h1>Ignite AI-Powered<br>Organization</h1>
+        <p>Uma proposta para construir a estrutura organizacional da Ignite usando agentes de IA especializados, baseada nos modelos mais enxutos e eficazes do mundo.</p>
+        <div class="scroll-indicator">
+            <span>Scroll para explorar</span>
+            <div class="arrow"></div>
+        </div>
+    </section>
+
+    <!-- PROBLEMA -->
+    <section id="problema">
+        <div class="container">
+            <span class="section-label">O Desafio</span>
+            <h2>Por que repensar a estrutura?</h2>
+            <p class="subtitle">Empresas tradicionais gastam 60-70% do tempo em coordenacao e burocracia. Com agentes IA, podemos inverter isso.</p>
+
+            <div class="problem-grid">
+                <div class="problem-card">
+                    <div class="icon">&#9889;</div>
+                    <h3>Velocidade de Decisao</h3>
+                    <p>Estruturas hierarquicas tradicionais criam gargalos. Cada decisao passa por multiplas camadas ate ser executada. Agentes IA eliminam esse atrito.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="icon">&#127919;</div>
+                    <h3>Foco no que Importa</h3>
+                    <p>Processos repetitivos consomem tempo de alto valor. Automatizar o operacional libera energia para estrategia e criatividade humana.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="icon">&#128200;</div>
+                    <h3>Escala sem Complexidade</h3>
+                    <p>Empresas enxutas que escalam rapido precisam de processos que escalam junto. Agentes IA sao replicaveis e consistentes.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="icon">&#129504;</div>
+                    <h3>Inteligencia Distribuida</h3>
+                    <p>Cada setor tem seu proprio "cerebro" especializado, mas todos compartilham contexto. Zero silos de informacao.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODELOS DE REFERENCIA -->
+    <section id="modelos">
+        <div class="container">
+            <span class="section-label">Pesquisa</span>
+            <h2>Modelos Organizacionais de Referencia</h2>
+            <p class="subtitle">Estudamos os frameworks mais validados por empresas de alto desempenho para criar uma sintese otimizada para a Ignite.</p>
+
+            <div class="models-container">
+                <!-- Spotify Model -->
+                <div class="model-card">
+                    <div class="model-info">
+                        <div class="model-name">Spotify Model</div>
+                        <div class="model-origin">Spotify &bull; 2012 &bull; Scaling Agile</div>
+                        <div class="model-desc">Organiza equipes em Squads autonomos (6-8 pessoas), agrupados em Tribes por dominio. Chapters garantem excelencia tecnica transversal e Guilds promovem compartilhamento de conhecimento.</div>
+                        <div class="model-principles">
+                            <span class="principle-tag">Autonomia</span>
+                            <span class="principle-tag">Alinhamento</span>
+                            <span class="principle-tag">Squads</span>
+                            <span class="principle-tag">Cross-funcional</span>
+                        </div>
+                    </div>
+                    <div class="model-visual">
+                        <span class="comment">// Spotify Model Structure</span><br><br>
+                        <span class="keyword">Tribe:</span> <span class="highlight">Growth</span><br>
+                        &nbsp;&nbsp;├── <span class="keyword">Squad:</span> Acquisition<br>
+                        &nbsp;&nbsp;├── <span class="keyword">Squad:</span> Activation<br>
+                        &nbsp;&nbsp;└── <span class="keyword">Squad:</span> Retention<br><br>
+                        <span class="keyword">Tribe:</span> <span class="highlight">Product</span><br>
+                        &nbsp;&nbsp;├── <span class="keyword">Squad:</span> Core UX<br>
+                        &nbsp;&nbsp;└── <span class="keyword">Squad:</span> Platform<br><br>
+                        <span class="comment">// Cross-cutting</span><br>
+                        <span class="keyword">Chapter:</span> Engineering<br>
+                        <span class="keyword">Guild:</span> Data Science
+                    </div>
+                </div>
+
+                <!-- Amazon Two-Pizza -->
+                <div class="model-card">
+                    <div class="model-info">
+                        <div class="model-name">Two-Pizza Teams</div>
+                        <div class="model-origin">Amazon &bull; Jeff Bezos &bull; Ownership</div>
+                        <div class="model-desc">Times pequenos o suficiente para serem alimentados com duas pizzas (6-10 pessoas). Cada time tem ownership total: build it, run it, own it. Decisoes rapidas, responsabilidade clara.</div>
+                        <div class="model-principles">
+                            <span class="principle-tag">Ownership</span>
+                            <span class="principle-tag">Times Pequenos</span>
+                            <span class="principle-tag">Autonomia Total</span>
+                            <span class="principle-tag">Customer Obsession</span>
+                        </div>
+                    </div>
+                    <div class="model-visual">
+                        <span class="comment">// Amazon Leadership Principles</span><br><br>
+                        <span class="keyword">Regra #1:</span> <span class="highlight">Customer Obsession</span><br>
+                        <span class="keyword">Regra #2:</span> Ownership<br>
+                        <span class="keyword">Regra #3:</span> Bias for Action<br>
+                        <span class="keyword">Regra #4:</span> Frugality<br><br>
+                        <span class="comment">// Team Structure</span><br>
+                        <span class="keyword">Team Size:</span> <span class="highlight">max 10 pessoas</span><br>
+                        <span class="keyword">Authority:</span> Full stack ownership<br>
+                        <span class="keyword">API:</span> Service interface contract<br>
+                        <span class="keyword">Rule:</span> <span class="highlight">"You build it, you run it"</span>
+                    </div>
+                </div>
+
+                <!-- EOS (Traction) -->
+                <div class="model-card">
+                    <div class="model-info">
+                        <div class="model-name">EOS - Traction</div>
+                        <div class="model-origin">Gino Wickman &bull; Entrepreneurial Operating System</div>
+                        <div class="model-desc">Framework completo para empresas com 10-250 pessoas. Define 6 componentes-chave: Visao, Pessoas, Dados, Processos, Tracao e Issues. Usado por +250.000 empresas no mundo.</div>
+                        <div class="model-principles">
+                            <span class="principle-tag">Accountability Chart</span>
+                            <span class="principle-tag">Rocks (OKRs)</span>
+                            <span class="principle-tag">L10 Meetings</span>
+                            <span class="principle-tag">Scorecard</span>
+                        </div>
+                    </div>
+                    <div class="model-visual">
+                        <span class="comment">// EOS Accountability Chart</span><br><br>
+                        <span class="keyword">Visionary</span> <span class="highlight">(CEO)</span><br>
+                        &nbsp;&nbsp;└── <span class="keyword">Integrator</span> <span class="highlight">(COO)</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="keyword">Sales/Marketing</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="keyword">Operations</span><br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="keyword">Finance</span><br><br>
+                        <span class="comment">// Cada funcao tem:</span><br>
+                        <span class="keyword">Roles:</span> 3-5 responsabilidades<br>
+                        <span class="keyword">Rocks:</span> 3 metas por trimestre<br>
+                        <span class="keyword">KPIs:</span> <span class="highlight">Scorecard semanal</span>
+                    </div>
+                </div>
+
+                <!-- Holacracy -->
+                <div class="model-card">
+                    <div class="model-info">
+                        <div class="model-name">Holacracy</div>
+                        <div class="model-origin">Brian Robertson &bull; Zappos, Medium</div>
+                        <div class="model-desc">Substitui hierarquia por circulos (roles) com proposito claro. Cada circulo tem autoridade total sobre seu dominio. Tensoes sao processadas em reunioes taticas. Perfeito para mapear agentes IA.</div>
+                        <div class="model-principles">
+                            <span class="principle-tag">Circulos</span>
+                            <span class="principle-tag">Roles com Proposito</span>
+                            <span class="principle-tag">Governanca Distribuida</span>
+                            <span class="principle-tag">Processar Tensoes</span>
+                        </div>
+                    </div>
+                    <div class="model-visual">
+                        <span class="comment">// Holacracy Circles</span><br><br>
+                        <span class="keyword">Circle:</span> <span class="highlight">General Company</span><br>
+                        &nbsp;&nbsp;├── <span class="keyword">Circle:</span> Growth<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="keyword">Role:</span> Marketing Lead<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="keyword">Role:</span> Sales Rep<br>
+                        &nbsp;&nbsp;├── <span class="keyword">Circle:</span> Product<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span class="keyword">Role:</span> Designer<br>
+                        &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span class="keyword">Role:</span> Developer<br>
+                        &nbsp;&nbsp;└── <span class="keyword">Circle:</span> Operations<br><br>
+                        <span class="comment">// Cada Role =</span> <span class="highlight">1 Agente IA</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparison -->
+            <h3 style="margin-top: 60px; margin-bottom: 8px; font-size: 1.3rem;">Comparativo dos Modelos</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 0.95rem;">Qual modelo se adapta melhor a uma empresa gerida por agentes IA?</p>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Criterio</th>
+                        <th>Spotify</th>
+                        <th>Amazon</th>
+                        <th>EOS</th>
+                        <th>Holacracy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Mapeavel para Agentes IA</td>
+                        <td><span class="check">&#10004;</span> Alto</td>
+                        <td><span class="check">&#10004;</span> Alto</td>
+                        <td><span class="check">&#10004;</span> Alto</td>
+                        <td><span class="check">&#10004;</span> Perfeito</td>
+                    </tr>
+                    <tr>
+                        <td>Autonomia dos Setores</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td><span class="check">&#10004;</span> Maxima</td>
+                        <td>Media</td>
+                        <td><span class="check">&#10004;</span> Maxima</td>
+                    </tr>
+                    <tr>
+                        <td>Clareza de Papeis</td>
+                        <td>Media</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td><span class="check">&#10004;</span> Maxima</td>
+                    </tr>
+                    <tr>
+                        <td>Escalabilidade</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td>Media</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                    </tr>
+                    <tr>
+                        <td>Simplicidade</td>
+                        <td>Media</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td><span class="check">&#10004;</span> Alta</td>
+                        <td>Media</td>
+                    </tr>
+                    <tr>
+                        <td>Processos Claros</td>
+                        <td>Media</td>
+                        <td>Media</td>
+                        <td><span class="check">&#10004;</span> Forte</td>
+                        <td><span class="check">&#10004;</span> Forte</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- PROPOSTA: SINTESE -->
+    <section id="proposta">
+        <div class="container">
+            <span class="section-label">Proposta</span>
+            <h2>Modelo Hibrido Ignite</h2>
+            <p class="subtitle">A sintese dos melhores elementos de cada modelo, otimizada para gestao por agentes IA.</p>
+
+            <div class="strategy-intro">
+                <h3>EOS + Holacracy + Amazon = Ignite OS</h3>
+                <p>
+                    Usamos a <strong>estrutura de accountability do EOS</strong> (clareza de funcoes e KPIs),
+                    o <strong>conceito de circulos/roles da Holacracy</strong> (cada agente = 1 role com proposito claro),
+                    e o <strong>ownership total da Amazon</strong> (cada setor e dono do seu dominio end-to-end).
+                </p>
+            </div>
+
+            <!-- Flow Diagram -->
+            <div class="flow-container">
+                <div class="flow-node flow-ceo">&#129302; AIOS Master<br><small>Orquestrador</small></div>
+                <span class="flow-arrow">&#10132;</span>
+                <div class="flow-node flow-dept">&#127919; Agentes de Setor<br><small>6 Departamentos</small></div>
+                <span class="flow-arrow">&#10132;</span>
+                <div class="flow-node flow-agent">&#9881; Sub-Agentes<br><small>Especialistas</small></div>
+            </div>
+
+            <!-- Org Chart -->
+            <div class="org-chart">
+                <div class="org-level">
+                    <div class="org-level-label">Nivel Executivo - Orquestracao</div>
+                    <div class="ceo-card">
+                        <div class="agent-name">&#129302; @aios-master</div>
+                        <div class="agent-role">CEO Digital / Integrator</div>
+                        <div class="agent-desc">Orquestra todos os setores. Define prioridades, resolve conflitos entre departamentos, mantem a visao estrategica. Inspirado no papel de "Integrator" do EOS.</div>
+                    </div>
+                    <div class="org-level-connector"></div>
+                </div>
+
+                <div class="org-level">
+                    <div class="org-level-label">Nivel Departamental - 6 Setores Core</div>
+                    <div class="dept-grid">
+
+                        <!-- 1. Estrategia & Produto -->
+                        <div class="dept-card dept-strategy">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#127919;</div>
+                                <h4>Estrategia & Produto</h4>
+                                <span class="dept-agent">@estrategia</span>
+                                <p class="dept-mission">Define o QUE fazer e POR QUE. Visao, roadmap, prioridades e product-market fit.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@po (Product Owner)</h5>
+                                        <div class="sub-role">Gerencia backlog, define historias, prioriza features por valor de negocio</div>
+                                        <div class="sub-tools">
+                                            <span>Stories</span>
+                                            <span>Backlog</span>
+                                            <span>Priorização</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@pm (Product Manager)</h5>
+                                        <div class="sub-role">Estrategia de produto, pesquisa de mercado, metricas de sucesso</div>
+                                        <div class="sub-tools">
+                                            <span>Roadmap</span>
+                                            <span>Metricas</span>
+                                            <span>Pesquisa</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@analyst</h5>
+                                        <div class="sub-role">Business intelligence, analise de dados, dashboards e insights</div>
+                                        <div class="sub-tools">
+                                            <span>BI</span>
+                                            <span>Analytics</span>
+                                            <span>Reports</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Comercial & Growth -->
+                        <div class="dept-card dept-commercial">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#128640;</div>
+                                <h4>Comercial & Growth</h4>
+                                <span class="dept-agent">@comercial</span>
+                                <p class="dept-mission">Gera demanda, converte leads e maximiza receita. Marketing + Vendas unificados.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@marketing</h5>
+                                        <div class="sub-role">Conteudo, campanhas, SEO, social media, branding e posicionamento</div>
+                                        <div class="sub-tools">
+                                            <span>Conteudo</span>
+                                            <span>SEO</span>
+                                            <span>Ads</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@vendas</h5>
+                                        <div class="sub-role">Pipeline de vendas, CRM, follow-ups, propostas e fechamento</div>
+                                        <div class="sub-tools">
+                                            <span>CRM</span>
+                                            <span>Pipeline</span>
+                                            <span>Propostas</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@cs (Customer Success)</h5>
+                                        <div class="sub-role">Onboarding, retencao, NPS, suporte nivel 2 e upsell</div>
+                                        <div class="sub-tools">
+                                            <span>NPS</span>
+                                            <span>Churn</span>
+                                            <span>Onboarding</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Operacoes & Delivery -->
+                        <div class="dept-card dept-ops">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#9881;</div>
+                                <h4>Operacoes & Delivery</h4>
+                                <span class="dept-agent">@operacoes</span>
+                                <p class="dept-mission">Executa e entrega. Garante que o que foi planejado vira realidade com qualidade.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@sm (Scrum Master)</h5>
+                                        <div class="sub-role">Facilita processos ageis, remove impedimentos, conduz cerimonias</div>
+                                        <div class="sub-tools">
+                                            <span>Sprints</span>
+                                            <span>Kanban</span>
+                                            <span>Retros</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@projetos</h5>
+                                        <div class="sub-role">Gestao de projetos, cronogramas, dependencias e riscos</div>
+                                        <div class="sub-tools">
+                                            <span>Gantt</span>
+                                            <span>Riscos</span>
+                                            <span>Status</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@qa (Quality Assurance)</h5>
+                                        <div class="sub-role">Testes, qualidade, automacao de QA, criterios de aceite</div>
+                                        <div class="sub-tools">
+                                            <span>Testes</span>
+                                            <span>Automacao</span>
+                                            <span>Bugs</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Financeiro & Admin -->
+                        <div class="dept-card dept-finance">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#128176;</div>
+                                <h4>Financeiro & Admin</h4>
+                                <span class="dept-agent">@financeiro</span>
+                                <p class="dept-mission">Saude financeira, controle de custos, faturamento e compliance.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@controladoria</h5>
+                                        <div class="sub-role">DRE, fluxo de caixa, orcamento, forecast e indicadores financeiros</div>
+                                        <div class="sub-tools">
+                                            <span>DRE</span>
+                                            <span>Cash Flow</span>
+                                            <span>Budget</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@faturamento</h5>
+                                        <div class="sub-role">Notas fiscais, cobrancas, contas a pagar/receber, conciliacao</div>
+                                        <div class="sub-tools">
+                                            <span>NFs</span>
+                                            <span>Cobrancas</span>
+                                            <span>Conciliacao</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@compliance</h5>
+                                        <div class="sub-role">Contratos, juridico, LGPD, regulatorio e governanca</div>
+                                        <div class="sub-tools">
+                                            <span>Contratos</span>
+                                            <span>LGPD</span>
+                                            <span>Governanca</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Pessoas & Cultura -->
+                        <div class="dept-card dept-people">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#128106;</div>
+                                <h4>Pessoas & Cultura</h4>
+                                <span class="dept-agent">@pessoas</span>
+                                <p class="dept-mission">Atrai, desenvolve e retem talentos. Cultura, engajamento e performance.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@recrutamento</h5>
+                                        <div class="sub-role">Talent acquisition, employer branding, processo seletivo, onboarding</div>
+                                        <div class="sub-tools">
+                                            <span>Vagas</span>
+                                            <span>Selecao</span>
+                                            <span>Onboarding</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@desenvolvimento</h5>
+                                        <div class="sub-role">PDI, treinamentos, avaliacao de desempenho, plano de carreira</div>
+                                        <div class="sub-tools">
+                                            <span>PDI</span>
+                                            <span>1:1s</span>
+                                            <span>Reviews</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@cultura</h5>
+                                        <div class="sub-role">Clima organizacional, valores, rituais, comunicacao interna</div>
+                                        <div class="sub-tools">
+                                            <span>Clima</span>
+                                            <span>eNPS</span>
+                                            <span>Eventos</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 6. Tecnologia -->
+                        <div class="dept-card dept-tech">
+                            <div class="dept-header">
+                                <div class="dept-icon">&#128187;</div>
+                                <h4>Tecnologia & Produto</h4>
+                                <span class="dept-agent">@tech</span>
+                                <p class="dept-mission">Constroi e mantem a infraestrutura tecnica. Codigo, arquitetura e inovacao.</p>
+                            </div>
+                            <div class="dept-body">
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@dev (Developer)</h5>
+                                        <div class="sub-role">Desenvolvimento de features, code reviews, refatoracao, implementacao</div>
+                                        <div class="sub-tools">
+                                            <span>Code</span>
+                                            <span>PRs</span>
+                                            <span>APIs</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@architect</h5>
+                                        <div class="sub-role">Arquitetura de sistemas, decisoes tecnicas, padroes e escalabilidade</div>
+                                        <div class="sub-tools">
+                                            <span>ADRs</span>
+                                            <span>System Design</span>
+                                            <span>Stack</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@devops</h5>
+                                        <div class="sub-role">CI/CD, infraestrutura, deploy, monitoramento, seguranca</div>
+                                        <div class="sub-tools">
+                                            <span>CI/CD</span>
+                                            <span>Infra</span>
+                                            <span>Monitoring</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sub-agent">
+                                    <div class="sub-agent-indicator"></div>
+                                    <div class="sub-agent-info">
+                                        <h5>@ux-design</h5>
+                                        <div class="sub-role">Design de interfaces, prototipacao, pesquisa com usuario, design system</div>
+                                        <div class="sub-tools">
+                                            <span>UI/UX</span>
+                                            <span>Prototipos</span>
+                                            <span>Design System</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMO FUNCIONA -->
+    <section id="principios">
+        <div class="container">
+            <span class="section-label">Principios</span>
+            <h2>Regras do Jogo</h2>
+            <p class="subtitle">Os principios fundamentais que regem a interacao entre agentes e garantem resultados.</p>
+
+            <div class="principles-grid">
+                <div class="principle-card">
+                    <div class="p-icon">&#128269;</div>
+                    <h4>Single Responsibility</h4>
+                    <p>Cada agente tem UM proposito claro. Nao faz o trabalho do outro. Se precisar, delega.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#128172;</div>
+                    <h4>Context Sharing</h4>
+                    <p>Todos os agentes compartilham o mesmo contexto do projeto. Zero silos de informacao.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#128200;</div>
+                    <h4>Metrics-Driven</h4>
+                    <p>Cada setor tem KPIs claros. Scorecard semanal inspirado no EOS. Dados, nao opinioes.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#9889;</div>
+                    <h4>Bias for Action</h4>
+                    <p>Decisoes rapidas com 70% de informacao. Melhor errar rapido e corrigir do que esperar perfeicao.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#128736;</div>
+                    <h4>Ownership Total</h4>
+                    <p>Cada departamento e dono do seu dominio de ponta a ponta. Build it, run it, own it.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#128301;</div>
+                    <h4>Escalavel por Design</h4>
+                    <p>Novos sub-agentes podem ser adicionados sem reorganizar toda a estrutura. Plug & play.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#127793;</div>
+                    <h4>Evolucao Continua</h4>
+                    <p>O organograma nao e estatico. Cada sprint pode adicionar, remover ou ajustar agentes.</p>
+                </div>
+                <div class="principle-card">
+                    <div class="p-icon">&#129309;</div>
+                    <h4>Humano no Centro</h4>
+                    <p>Agentes IA amplificam decisoes humanas, nao substituem. O fundador define visao e cultura.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ROADMAP DE IMPLEMENTACAO -->
+    <section id="roadmap">
+        <div class="container">
+            <span class="section-label">Implementacao</span>
+            <h2>Roadmap de Construcao</h2>
+            <p class="subtitle">Como vamos construir essa equipe de agentes, passo a passo, de forma incremental.</p>
+
+            <div class="roadmap">
+                <!-- Fase 0 -->
+                <div class="roadmap-phase">
+                    <div class="phase-header">
+                        <span class="phase-number">FASE 0</span>
+                        <span class="phase-title">Fundacao & Pesquisa</span>
+                        <span class="phase-duration">Semana 1</span>
+                    </div>
+                    <p class="phase-desc">Definir a identidade da empresa e validar o organograma antes de construir qualquer agente.</p>
+                    <ul class="phase-tasks">
+                        <li>Definir missao, visao e valores da Ignite</li>
+                        <li>Validar os 6 departamentos propostos (ou ajustar)</li>
+                        <li>Mapear processos-chave de cada setor</li>
+                        <li>Definir KPIs por departamento (Scorecard EOS)</li>
+                        <li>Criar documento de governanca dos agentes</li>
+                    </ul>
+                </div>
+
+                <!-- Fase 1 -->
+                <div class="roadmap-phase">
+                    <div class="phase-header">
+                        <span class="phase-number">FASE 1</span>
+                        <span class="phase-title">Core Agents</span>
+                        <span class="phase-duration">Semana 2-3</span>
+                    </div>
+                    <p class="phase-desc">Criar os agentes fundamentais que dao sustentacao a toda operacao.</p>
+                    <ul class="phase-tasks">
+                        <li>Construir @aios-master (orquestrador central)</li>
+                        <li>Criar @estrategia com @po e @pm</li>
+                        <li>Criar @tech com @dev, @architect e @devops</li>
+                        <li>Configurar sistema de comunicacao entre agentes</li>
+                        <li>Testar fluxos basicos de delegacao</li>
+                    </ul>
+                </div>
+
+                <!-- Fase 2 -->
+                <div class="roadmap-phase">
+                    <div class="phase-header">
+                        <span class="phase-number">FASE 2</span>
+                        <span class="phase-title">Operacoes & Delivery</span>
+                        <span class="phase-duration">Semana 3-4</span>
+                    </div>
+                    <p class="phase-desc">Trazer os agentes que garantem execucao e qualidade.</p>
+                    <ul class="phase-tasks">
+                        <li>Criar @operacoes com @sm e @qa</li>
+                        <li>Implementar workflow de stories (plan > build > test > deploy)</li>
+                        <li>Configurar sistema de sprints e kanban</li>
+                        <li>Integrar QA no pipeline de desenvolvimento</li>
+                    </ul>
+                </div>
+
+                <!-- Fase 3 -->
+                <div class="roadmap-phase">
+                    <div class="phase-header">
+                        <span class="phase-number">FASE 3</span>
+                        <span class="phase-title">Crescimento & Revenue</span>
+                        <span class="phase-duration">Semana 4-5</span>
+                    </div>
+                    <p class="phase-desc">Agentes focados em gerar receita e crescer o negocio.</p>
+                    <ul class="phase-tasks">
+                        <li>Criar @comercial com @marketing e @vendas</li>
+                        <li>Implementar integracao com CRM</li>
+                        <li>Criar @cs para customer success</li>
+                        <li>Configurar pipelines de lead > cliente > retencao</li>
+                    </ul>
+                </div>
+
+                <!-- Fase 4 -->
+                <div class="roadmap-phase">
+                    <div class="phase-header">
+                        <span class="phase-number">FASE 4</span>
+                        <span class="phase-title">Suporte & Governanca</span>
+                        <span class="phase-duration">Semana 5-6</span>
+                    </div>
+                    <p class="phase-desc">Completar a estrutura com os departamentos de suporte.</p>
+                    <ul class="phase-tasks">
+                        <li>Criar @financeiro com @controladoria e @faturamento</li>
+                        <li>Criar @pessoas com @recrutamento e @cultura</li>
+                        <li>Implementar dashboards por departamento</li>
+                        <li>Configurar L10 Meeting (reuniao semanal EOS)</li>
+                        <li>Revisar e otimizar toda a operacao</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTAGEM -->
+    <section id="numeros" style="padding: 60px 0;">
+        <div class="container">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px; text-align: center;">
+                <div>
+                    <div style="font-size: 2.5rem; font-weight: 900; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">1</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Orquestrador</div>
+                </div>
+                <div>
+                    <div style="font-size: 2.5rem; font-weight: 900; background: var(--gradient-2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">6</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Departamentos</div>
+                </div>
+                <div>
+                    <div style="font-size: 2.5rem; font-weight: 900; background: var(--gradient-3); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">19</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Sub-Agentes</div>
+                </div>
+                <div>
+                    <div style="font-size: 2.5rem; font-weight: 900; background: var(--gradient-4); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">26</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">Agentes Total</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <div class="cta-box">
+            <h2>Proximos Passos</h2>
+            <p>O briefing esta pronto. Agora precisamos validar e comecar a construir.</p>
+            <div class="cta-steps">
+                <div class="cta-step">
+                    <span class="step-num">1</span>
+                    Validar Organograma
+                </div>
+                <div class="cta-step">
+                    <span class="step-num">2</span>
+                    Definir KPIs por Setor
+                </div>
+                <div class="cta-step">
+                    <span class="step-num">3</span>
+                    Construir Agentes Core
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>Ignite AI-Powered Organization &bull; Briefing Estrategico &bull; 2026</p>
+            <p style="margin-top: 8px; color: var(--text-muted);">Modelo hibrido: EOS + Holacracy + Amazon Two-Pizza Teams</p>
+        </div>
+    </footer>
+
+</body>
+</html>

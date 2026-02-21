@@ -1,0 +1,64 @@
+squad:
+  name: legal
+  version: "1.0.0"
+  description: "Legal squad — contracts, investment, criminal compliance, tax, labor, corporate, LGPD"
+  department: legal
+  created: "2026-02-21"
+  author: "@squad-creator"
+
+  agents:
+    - id: legal-chief
+      role: "Legal Chief & Orchestrator"
+      file: "agents/legal-chief.md"
+      status: active
+
+  specialists:
+    - id: ken-adams
+      role: "Contract Drafting & Review"
+      tier: 1
+    - id: brad-feld
+      role: "Venture Deals, Term Sheets, Investment"
+      tier: 1
+    - id: pierpaolo-bottini
+      role: "Criminal Empresarial, Compliance"
+      tier: 2
+    - id: tributarista
+      role: "Planejamento Fiscal, Holding, Regimes"
+      tier: 2
+    - id: trabalhista
+      role: "CLT vs PJ, Pejotização, Vesting"
+      tier: 2
+    - id: societarista
+      role: "Acordo de Sócios, Cap Table, Governança"
+      tier: 2
+    - id: lgpd-specialist
+      role: "LGPD, Privacidade, DPO"
+      tier: 2
+
+  structure:
+    agents_dir: "agents/"
+    tasks_dir: "tasks/"
+    checklists_dir: "checklists/"
+    data_dir: "data/"
+
+  collaboration:
+    internal:
+      - "brad-feld (investment) + societarista (corporate BR) for M&A/due diligence"
+      - "trabalhista (labor) + societarista for vesting structures"
+      - "All specialists → legal-chief validates with checklists"
+    external:
+      - "→ @pm for product compliance requirements"
+      - "→ cyber-chief for security compliance"
+      - "→ data-chief for LGPD data mapping"
+
+  routing_keywords:
+    - "contrato"
+    - "investimento"
+    - "tributário"
+    - "trabalhista"
+    - "societário"
+    - "LGPD"
+    - "compliance"
+    - "criminal"
+    - "term sheet"
+    - "holding"

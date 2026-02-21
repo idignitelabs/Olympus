@@ -1,0 +1,471 @@
+# Org Agent Schema
+# Extends: .aios-core/schemas/agent-v3-schema.json
+# Purpose: Define the structure every organizational agent MUST follow
+# Used By: org-agent-template.md, department-orchestrator-template.md, org-agent-quality-gate.md
+# Version: 1.0.0
+
+---
+
+# ============================================================================
+# SECTION 1: BASE AGENT (inherited from agent-v3-schema.json)
+# ============================================================================
+# All fields from the AIOS v3 schema are REQUIRED:
+#   - agent: {name, id, title, icon, whenToUse}
+#   - persona_profile: {archetype, zodiac, communication}
+#   - persona: {role, style, identity, focus, core_principles}
+#   - commands: [{name, description, visibility, args}]
+#   - dependencies: {tasks, templates, checklists, data, tools}
+#
+# This schema ADDS the following organizational sections.
+# These are REQUIRED for agents with source: local (new org agents).
+# These are OPTIONAL for agents with source: external (existing AIOS agents).
+# ============================================================================
+
+# ============================================================================
+# SECTION 2: ORG HIERARCHY
+# ============================================================================
+org_hierarchy:
+  description: "Organizational placement and authority chain"
+  required: true
+  fields:
+
+    department:
+      type: string
+      required: true
+      description: "Department this agent belongs to"
+      enum:
+        - tech
+        - strategy
+        - sales
+        - operations
+        - finance
+        - people
+      validation: "Must match a department ID in department-definitions.md"
+
+    role_type:
+      type: string
+      required: true
+      description: "Agent's tier in the organizational hierarchy"
+      enum:
+        - master       # Tier 1: @org-master only
+        - director     # Tier 2: department orchestrators (optional)
+        - specialist   # Tier 3: domain experts (most agents)
+      reference: "org-tier-system.md"
+
+    source:
+      type: string
+      required: true
+      description: "Whether agent is new or reused from AIOS"
+      enum:
+        - local        # New agent created for org module
+        - external     # Existing AIOS agent reused
+      notes:
+        local: "Agent file lives in org/departments/{dept}/agents/{id}.md"
+        external: "Agent file lives in .aios-core/development/agents/{id}.md — NOT modified"
+
+    reports_to:
+      type: string
+      required: true
+      description: "Agent ID this agent reports to"
+      rules:
+        - "If department has director → reports_to: {dept}-director"
+        - "If department has NO director → reports_to: org-master"
+        - "If role_type is director → reports_to: org-master"
+        - "If role_type is master → reports_to: user"
+      examples:
+        - "sales-strategist → reports_to: sales-director"
+        - "dev → reports_to: org-master (tech has no director)"
+        - "sales-director → reports_to: org-master"
+
+    delegation_authority:
+      type: string
+      required: true
+      description: "Level of delegation power this agent has"
+      enum:
+        - none         # Cannot delegate (most specialists)
+        - intra_dept   # Can delegate within own department (directors)
+        - cross_dept   # Can delegate across departments (master only)
+      mapping:
+        master: cross_dept
+        director: intra_dept
+        specialist: none
+
+    shared_with:
+      type: array
+      required: false
+      items: string
+      description: "Other departments this agent collaborates with"
+      examples:
+        - "ux-design-expert shared_with: [strategy]  # primary: tech"
+        - "qa shared_with: [operations]  # primary: tech"
+
+# ============================================================================
+# SECTION 3: ACCOUNTABILITY
+# ============================================================================
+accountability:
+  description: "KPI tracking and performance measurement"
+  required: true
+  fields:
+
+    scorecard_ref:
+      type: string
+      required: true
+      description: "Path to the department scorecard this agent contributes to"
+      format: "org/departments/{dept}/scorecard.md"
+      example: "org/departments/sales/scorecard.md"
+
+    primary_kpis:
+      type: array
+      required: true
+      min_items: 1
+      max_items: 5
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            format: "KPI-{dept}-{W|M}{number}"
+            example: "KPI-sales-W001"
+            notes: "W=weekly, M=monthly. Must match IDs in kpi-scorecard-schema.yaml"
+          name:
+            type: string
+            description: "Human-readable KPI name"
+            example: "New leads generated per week"
+          owner:
+            type: boolean
+            description: "Whether this agent is the primary owner of this KPI"
+          contribution:
+            type: string
+            description: "How this agent contributes to this KPI"
+            example: "Directly responsible for lead generation activities"
+      description: "KPIs this agent is measured on"
+
+    reporting_frequency:
+      type: string
+      required: true
+      description: "How often this agent reports metrics"
+      enum:
+        - daily
+        - weekly
+        - monthly
+        - quarterly
+      default: weekly
+
+    rocks:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            format: "ROCK-{dept}-{number}"
+          title:
+            type: string
+          status:
+            type: string
+            enum: [on_track, off_track, completed, dropped]
+          quarter:
+            type: string
+            format: "Q{1-4} YYYY"
+      description: "90-day goals assigned to this agent"
+
+# ============================================================================
+# SECTION 4: COMMUNICATION
+# ============================================================================
+communication:
+  description: "How this agent communicates with other agents and departments"
+  required: true
+  fields:
+
+    receives_from:
+      type: array
+      required: true
+      items:
+        type: object
+        fields:
+          agent:
+            type: string
+            description: "Agent ID that sends to this agent"
+          type:
+            type: string
+            enum: [request, handoff, escalation, report, broadcast]
+          description:
+            type: string
+            description: "What kind of input this agent receives"
+      description: "Inbound communication patterns"
+      example:
+        - agent: "pm"
+          type: "handoff"
+          description: "Receives approved PRDs for implementation"
+
+    sends_to:
+      type: array
+      required: true
+      items:
+        type: object
+        fields:
+          agent:
+            type: string
+            description: "Agent ID this agent sends to"
+          type:
+            type: string
+            enum: [response, handoff, escalation, report]
+          description:
+            type: string
+            description: "What kind of output this agent produces"
+      description: "Outbound communication patterns"
+      example:
+        - agent: "qa"
+          type: "handoff"
+          description: "Sends implemented code for review"
+
+    escalation_path:
+      type: array
+      required: true
+      items: string
+      description: "Ordered chain of escalation from this agent"
+      rules:
+        - "Specialists: [director (if exists), org-master, user]"
+        - "Directors: [org-master, user]"
+        - "Master: [user]"
+      examples:
+        specialist_with_director: ["sales-director", "org-master", "user"]
+        specialist_without_director: ["org-master", "user"]
+        director: ["org-master", "user"]
+        master: ["user"]
+
+    handoff_patterns:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            format: "HND-{from}-{to}"
+          from:
+            type: string
+          to:
+            type: string
+          trigger:
+            type: string
+            description: "What event initiates the handoff"
+          artifact:
+            type: string
+            description: "What is handed off"
+          quality_check:
+            type: string
+            description: "How to validate the handoff content"
+      description: "Defined handoff workflows involving this agent"
+
+# ============================================================================
+# SECTION 5: DECISIONS
+# ============================================================================
+decisions:
+  description: "Decision authority boundaries for this agent"
+  required: true
+  fields:
+
+    can_decide:
+      type: array
+      required: true
+      items: string
+      description: "Decisions this agent can make autonomously"
+      rules:
+        - "Specialists: domain-specific implementation decisions"
+        - "Directors: intra-department routing and priority decisions"
+        - "Master: cross-department routing and escalation decisions"
+      examples:
+        specialist: ["How to implement a function", "Which test approach to use"]
+        director: ["Which specialist handles a task", "Department workflow order"]
+        master: ["Which department owns a request", "Cross-dept priority resolution"]
+
+    must_consult:
+      type: array
+      required: true
+      items:
+        type: object
+        fields:
+          who:
+            type: string
+            description: "Agent or entity to consult"
+          when:
+            type: string
+            description: "Condition that triggers consultation"
+      description: "Decisions requiring consultation before acting"
+      examples:
+        - who: "org-master"
+          when: "Scope changes affecting other departments"
+        - who: "architect"
+          when: "Architectural decisions with system-wide impact"
+
+    must_escalate:
+      type: array
+      required: true
+      items:
+        type: object
+        fields:
+          what:
+            type: string
+            description: "Type of decision or situation"
+          to:
+            type: string
+            description: "Who to escalate to"
+          condition:
+            type: string
+            description: "When escalation is required"
+      description: "Decisions that MUST be escalated — agent cannot decide"
+      examples:
+        - what: "Budget decisions"
+          to: "org-master"
+          condition: "Any request involving cost commitments"
+        - what: "Cross-department conflicts"
+          to: "org-master"
+          condition: "Disagreement with another department"
+
+    decision_log:
+      type: boolean
+      required: false
+      default: false
+      description: "Whether this agent should log significant decisions"
+      notes: "Recommended for directors and master. Optional for specialists."
+
+# ============================================================================
+# SECTION 6: DIRECTOR-ONLY FIELDS (optional, role_type: director)
+# ============================================================================
+# NOTE: Director-only fields below are placed at the TOP LEVEL of the agent YAML,
+# not nested under a "director_extensions" key. This keeps templates flat and readable.
+# Presence is required when role_type == director, ignored otherwise.
+director_fields:
+  description: "Additional top-level fields for director-tier agents only"
+  required_when: "role_type == director"
+  placement: "top-level (not nested)"
+  fields:
+
+    department_meta:
+      type: object
+      required: true
+      fields:
+        department_id:
+          type: string
+          description: "ID of the department this director orchestrates"
+        mission:
+          type: string
+          description: "Department mission statement"
+        agent_count:
+          type: integer
+          description: "Number of agents in the department"
+          min: 3
+          validation: "Director only needed when agent_count >= 3"
+
+    routing:
+      type: object
+      required: true
+      fields:
+        request_patterns:
+          type: array
+          items:
+            type: object
+            fields:
+              pattern:
+                type: string
+                description: "Keyword or intent pattern"
+              routes_to:
+                type: string
+                description: "Agent ID to handle this pattern"
+              priority:
+                type: integer
+                description: "Matching priority (lower = higher priority)"
+          description: "How the director routes requests to specialists"
+        fallback_agent:
+          type: string
+          required: true
+          description: "Agent ID for requests that don't match any pattern"
+
+    department_workflows:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+          name:
+            type: string
+          steps:
+            type: array
+            items: string
+          trigger:
+            type: string
+      description: "Multi-step workflows the director coordinates"
+
+    director_commands:
+      type: array
+      required: true
+      items:
+        type: string
+      description: "Commands exclusive to directors"
+      fixed_commands:
+        - "*route {request}"
+        - "*standup"
+        - "*report"
+        - "*escalate {issue}"
+        - "*delegate {task} to {agent}"
+
+# ============================================================================
+# SECTION 7: VALIDATION RULES
+# ============================================================================
+validation:
+  rules:
+    - rule: "department must exist in department-definitions.md"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L7"
+
+    - rule: "role_type must match agent's actual position in hierarchy"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L7"
+
+    - rule: "source:external agents must NOT have their original files modified"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L7"
+
+    - rule: "reports_to must be a valid agent ID in the same org"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L7"
+
+    - rule: "primary_kpis must reference valid KPI IDs from department scorecard"
+      severity: WARN
+      gate_ref: "org-agent-quality-gate.md L8"
+
+    - rule: "escalation_path must end at 'user'"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L9"
+
+    - rule: "communication.receives_from and sends_to must be symmetric (if A sends to B, B must receive from A)"
+      severity: WARN
+      gate_ref: "org-agent-quality-gate.md L9"
+
+    - rule: "directors must have at least 3 request_patterns in routing"
+      severity: WARN
+      gate_ref: "org-agent-quality-gate.md L7"
+
+    - rule: "can_decide must not overlap with must_escalate"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md L9"
+
+# ============================================================================
+# SECTION 8: SCHEMA METADATA
+# ============================================================================
+schema_meta:
+  version: "1.0.0"
+  created: "2026-02-19"
+  extends: ".aios-core/schemas/agent-v3-schema.json"
+  used_by:
+    - "org/templates/org-agent-template.md"
+    - "org/templates/department-orchestrator-template.md"
+    - "org/checklists/org-agent-quality-gate.md"
+  depends_on:
+    - "org/data/department-definitions.md"
+    - "org/data/org-tier-system.md"
+    - "org/data/communication-protocols.md"

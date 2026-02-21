@@ -1,0 +1,60 @@
+squad:
+  name: sales-squad
+  version: "1.0.0"
+  description: "Sales department squad — copywriting, brand storytelling, and paid traffic agents"
+  department: sales
+  created: "2026-02-20"
+  author: "@squad-creator"
+
+  agents:
+    - id: copy-chief
+      role: "Sales Copywriting & Persuasion"
+      file: "agents/copy-chief.md"
+      status: active
+
+    - id: story-chief
+      role: "Brand Storytelling & Narratives"
+      file: "agents/story-chief.md"
+      status: active
+
+    - id: traffic-masters
+      role: "Paid Traffic & Ad Campaigns"
+      file: "agents/traffic-masters.md"
+      status: active
+
+  structure:
+    agents_dir: "agents/"
+    tasks_dir: "tasks/"
+    templates_dir: "templates/"
+    checklists_dir: "checklists/"
+    workflows_dir: "workflows/"
+    tools_dir: "tools/"
+    scripts_dir: "scripts/"
+    data_dir: "data/"
+    config_dir: "config/"
+
+  collaboration:
+    internal:
+      - "copy-chief produces sales copy that traffic-masters uses in ad campaigns"
+      - "story-chief creates brand narratives that copy-chief weaves into sales pages"
+      - "traffic-masters generates performance data that informs copy-chief's A/B testing"
+    external:
+      - "→ @dev for landing page implementation"
+      - "→ @analyst for market data"
+      - "→ @pm for product positioning"
+      - "→ data-chief for analytics and BI"
+
+  routing_keywords:
+    - "sales copy"
+    - "copywriting"
+    - "email sequence"
+    - "landing page"
+    - "brand story"
+    - "case study"
+    - "content strategy"
+    - "paid ads"
+    - "campaign"
+    - "ROI"
+    - "ROAS"
+    - "traffic"
+    - "conversion"

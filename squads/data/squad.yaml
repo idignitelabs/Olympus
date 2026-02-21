@@ -1,0 +1,64 @@
+squad:
+  name: data
+  version: "1.0.0"
+  description: "Data Intelligence squad — CLV, growth, customer success, community, learning, attribution"
+  department: data
+  created: "2026-02-21"
+  author: "@squad-creator"
+
+  agents:
+    - id: data-chief
+      role: "Data Intelligence Chief & Orchestrator"
+      file: "agents/data-chief.md"
+      status: active
+
+  specialists:
+    - id: peter-fader
+      role: "CLV, RFM, Customer Centricity"
+      tier: 0
+    - id: sean-ellis
+      role: "AARRR, North Star, PMF, Growth"
+      tier: 0
+    - id: nick-mehta
+      role: "Health Score, Churn, DEAR"
+      tier: 1
+    - id: david-spinks
+      role: "Community Metrics, SPACES"
+      tier: 1
+    - id: wes-kao
+      role: "Learning Outcomes, CBC"
+      tier: 1
+    - id: avinash-kaushik
+      role: "Attribution, DMMM, Storytelling"
+      tier: 2
+
+  structure:
+    agents_dir: "agents/"
+    tasks_dir: "tasks/"
+    templates_dir: "templates/"
+    checklists_dir: "checklists/"
+    data_dir: "data/"
+
+  collaboration:
+    internal:
+      - "peter-fader (CLV) fundamenta → nick-mehta (health score) operacionaliza"
+      - "sean-ellis (growth) fundamenta → david-spinks (community) operacionaliza"
+      - "avinash-kaushik comunica resultados de todos os tiers"
+    external:
+      - "→ @dev for analytics implementation"
+      - "→ @analyst for market research"
+      - "→ traffic-masters for attribution data"
+      - "→ copy-chief for data-driven messaging"
+
+  routing_keywords:
+    - "CLV"
+    - "churn"
+    - "growth"
+    - "metrics"
+    - "analytics"
+    - "health score"
+    - "attribution"
+    - "RFM"
+    - "north star"
+    - "PMF"
+    - "dashboard"

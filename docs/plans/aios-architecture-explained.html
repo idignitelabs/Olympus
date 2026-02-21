@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synkra AIOS v4.2.13 — Architecture Deep Dive</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a36;
+    --text: #e0e0e0;
+    --text-dim: #888;
+    --accent: #ff6b35;
+    --accent2: #f7c948;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --purple: #a855f7;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 2rem; line-height: 1.6; }
+  h1 { text-align: center; font-size: 2.2rem; margin-bottom: 0.3rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { text-align: center; color: var(--text-dim); margin-bottom: 0.5rem; font-size: 0.95rem; }
+  .version-badge { text-align: center; margin-bottom: 2.5rem; }
+  .version-badge span { background: var(--surface2); border: 1px solid var(--accent); color: var(--accent); padding: 4px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .max-w { max-width: 1200px; margin: 0 auto; }
+
+  /* Section Headers */
+  .section-header { margin: 2.5rem 0 1.2rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+  .section-header h2 { font-size: 1.4rem; color: var(--accent2); }
+  .section-header .section-num { color: var(--accent); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; display: block; margin-bottom: 0.2rem; }
+  .section-header p { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.3rem; }
+
+  /* Overview Stats */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
+  .stat .num { font-size: 1.8rem; font-weight: 800; }
+  .stat .label { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .stat.blue .num { color: var(--blue); }
+  .stat.green .num { color: var(--green); }
+  .stat.purple .num { color: var(--purple); }
+  .stat.yellow .num { color: var(--yellow); }
+  .stat.red .num { color: var(--red); }
+  .stat.cyan .num { color: var(--cyan); }
+  .stat.pink .num { color: var(--pink); }
+
+  /* Philosophy Box */
+  .philosophy-box { background: linear-gradient(135deg, #1a0d0a, #0a1a1a); border: 1px solid var(--accent); border-radius: 12px; padding: 1.5rem 2rem; margin-bottom: 2rem; }
+  .philosophy-box h3 { color: var(--accent); font-size: 1rem; margin-bottom: 0.8rem; }
+  .philosophy-box .principle { display: flex; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,107,53,0.15); }
+  .philosophy-box .principle:last-child { border-bottom: none; }
+  .philosophy-box .principle .num { color: var(--accent); font-weight: 800; min-width: 30px; }
+  .philosophy-box .principle .name { color: var(--accent2); font-weight: 700; min-width: 180px; }
+  .philosophy-box .principle .desc { color: var(--text-dim); font-size: 0.85rem; }
+
+  /* Two Phases */
+  .phases-container { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: start; margin-bottom: 2rem; }
+  .phase-card { background: var(--surface); border-radius: 12px; padding: 1.5rem; border: 2px solid var(--border); }
+  .phase-card h3 { font-size: 1.1rem; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem; }
+  .phase-card ul { list-style: none; padding: 0; }
+  .phase-card li { padding: 0.4rem 0; font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .phase-card li:last-child { border-bottom: none; }
+  .phase-card .agent-tag { background: var(--surface2); border: 1px solid var(--border); padding: 1px 8px; border-radius: 4px; font-size: 0.75rem; font-family: monospace; font-weight: 600; }
+  .phase-1 { border-color: var(--blue); }
+  .phase-1 h3 { color: #93c5fd; }
+  .phase-2 { border-color: var(--green); }
+  .phase-2 h3 { color: #86efac; }
+  .phase-divider { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-dim); font-size: 2rem; padding-top: 3rem; }
+  .phase-divider .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; writing-mode: vertical-rl; margin-top: 0.5rem; }
+
+  /* Module Architecture */
+  .modules-diagram { display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 2rem; }
+  .module-row { display: grid; grid-template-columns: 140px 1fr; gap: 1rem; align-items: center; }
+  .module-label { text-align: right; font-weight: 700; font-size: 0.85rem; }
+  .module-bar { border-radius: 8px; padding: 0.8rem 1.2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .module-bar .item { background: rgba(0,0,0,0.3); padding: 2px 10px; border-radius: 4px; font-size: 0.75rem; font-family: monospace; }
+  .module-bar .count { font-size: 0.7rem; color: rgba(255,255,255,0.5); margin-left: auto; }
+  .dep-arrow { text-align: center; color: var(--text-dim); font-size: 0.8rem; padding-left: 140px; }
+
+  .mod-infra { background: linear-gradient(90deg, rgba(6,182,212,0.15), rgba(6,182,212,0.05)); border: 1px solid rgba(6,182,212,0.4); }
+  .mod-infra .item { color: #67e8f9; }
+  .mod-infra-label { color: var(--cyan); }
+
+  .mod-core { background: linear-gradient(90deg, rgba(59,130,246,0.15), rgba(59,130,246,0.05)); border: 1px solid rgba(59,130,246,0.4); }
+  .mod-core .item { color: #93c5fd; }
+  .mod-core-label { color: var(--blue); }
+
+  .mod-dev { background: linear-gradient(90deg, rgba(168,85,247,0.15), rgba(168,85,247,0.05)); border: 1px solid rgba(168,85,247,0.4); }
+  .mod-dev .item { color: #d8b4fe; }
+  .mod-dev-label { color: var(--purple); }
+
+  .mod-product { background: linear-gradient(90deg, rgba(236,72,153,0.15), rgba(236,72,153,0.05)); border: 1px solid rgba(236,72,153,0.4); }
+  .mod-product .item { color: #f9a8d4; }
+  .mod-product-label { color: var(--pink); }
+
+  .mod-extra { background: linear-gradient(90deg, rgba(234,179,8,0.15), rgba(234,179,8,0.05)); border: 1px solid rgba(234,179,8,0.4); }
+  .mod-extra .item { color: #fde68a; }
+  .mod-extra-label { color: var(--yellow); }
+
+  /* Agent Grid */
+  .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; margin-bottom: 2rem; }
+  .agent-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; transition: transform 0.2s, border-color 0.2s; }
+  .agent-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .agent-card .agent-icon { font-size: 1.5rem; }
+  .agent-card .agent-name { font-weight: 700; font-size: 0.95rem; color: #fff; }
+  .agent-card .agent-id { font-family: monospace; font-size: 0.75rem; color: var(--accent); }
+  .agent-card .agent-role { font-size: 0.78rem; color: var(--text-dim); margin-top: 0.3rem; }
+  .agent-card .agent-type { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 0.4rem; }
+  .type-meta { background: rgba(255,107,53,0.2); color: var(--accent); border: 1px solid var(--accent); }
+  .type-planning { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid var(--blue); }
+  .type-dev { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid var(--green); }
+  .type-quality { background: rgba(234,179,8,0.2); color: #fde68a; border: 1px solid var(--yellow); }
+  .type-ops { background: rgba(168,85,247,0.2); color: #d8b4fe; border: 1px solid var(--purple); }
+
+  /* Flow Diagram */
+  .flow-container { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; margin-bottom: 2rem; overflow-x: auto; }
+  .flow-row { display: flex; align-items: center; justify-content: center; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+  .flow-box { padding: 0.5rem 0.8rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; text-align: center; min-width: 100px; white-space: nowrap; }
+  .flow-arrow { color: #444; font-size: 1.2rem; }
+  .flow-label { font-size: 0.7rem; color: var(--text-dim); text-align: center; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 2px; }
+  .fb-blue { background: rgba(59,130,246,0.2); border: 1px solid var(--blue); color: #93c5fd; }
+  .fb-green { background: rgba(34,197,94,0.2); border: 1px solid var(--green); color: #86efac; }
+  .fb-purple { background: rgba(168,85,247,0.2); border: 1px solid var(--purple); color: #d8b4fe; }
+  .fb-yellow { background: rgba(234,179,8,0.2); border: 1px solid var(--yellow); color: #fde68a; }
+  .fb-red { background: rgba(239,68,68,0.2); border: 1px solid var(--red); color: #fca5a5; }
+  .fb-cyan { background: rgba(6,182,212,0.2); border: 1px solid var(--cyan); color: #67e8f9; }
+  .fb-orange { background: rgba(255,107,53,0.2); border: 1px solid var(--accent); color: #ffb088; }
+
+  /* Schema V3 */
+  .schema-container { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
+  .schema-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; }
+  .schema-card h4 { font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .schema-card .field-list { font-family: monospace; font-size: 0.78rem; line-height: 1.8; }
+  .schema-card .field-list .required { color: var(--accent); }
+  .schema-card .field-list .optional { color: var(--text-dim); }
+  .schema-card .field-list .v3-new { color: var(--green); }
+
+  /* File Tree */
+  .tree-container { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem 2rem; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.8rem; line-height: 1.9; overflow-x: auto; margin-bottom: 2rem; }
+  .tree-container .folder { color: var(--accent2); font-weight: 600; }
+  .tree-container .file { color: #93c5fd; }
+  .tree-container .branch { color: #444; }
+  .tree-container .comment { color: #555; font-style: italic; font-size: 0.72rem; }
+  .tree-container .count-badge { background: var(--surface2); color: var(--text-dim); padding: 0 6px; border-radius: 3px; font-size: 0.65rem; margin-left: 6px; }
+
+  /* Quality Gate */
+  .qg-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; margin-bottom: 2rem; }
+  .qg-level { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; text-align: center; }
+  .qg-level .level-num { font-size: 1.5rem; font-weight: 800; }
+  .qg-level .level-name { font-size: 0.8rem; font-weight: 600; margin: 0.3rem 0; }
+  .qg-level .level-desc { font-size: 0.72rem; color: var(--text-dim); }
+  .qg-0 { border-color: var(--cyan); } .qg-0 .level-num { color: var(--cyan); } .qg-0 .level-name { color: #67e8f9; }
+  .qg-1 { border-color: var(--blue); } .qg-1 .level-num { color: var(--blue); } .qg-1 .level-name { color: #93c5fd; }
+  .qg-2 { border-color: var(--purple); } .qg-2 .level-num { color: var(--purple); } .qg-2 .level-name { color: #d8b4fe; }
+  .qg-3 { border-color: var(--pink); } .qg-3 .level-num { color: var(--pink); } .qg-3 .level-name { color: #f9a8d4; }
+  .qg-4 { border-color: var(--yellow); } .qg-4 .level-num { color: var(--yellow); } .qg-4 .level-name { color: #fde68a; }
+  .qg-5 { border-color: var(--green); } .qg-5 .level-num { color: var(--green); } .qg-5 .level-name { color: #86efac; }
+
+  /* Dev Modes */
+  .modes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  .mode-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; text-align: center; }
+  .mode-card .mode-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .mode-card .mode-name { font-weight: 700; font-size: 1rem; margin-bottom: 0.3rem; }
+  .mode-card .mode-desc { font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.8rem; }
+  .mode-card .mode-stat { font-size: 0.72rem; padding: 0.2rem 0; border-top: 1px solid rgba(255,255,255,0.05); }
+  .mode-card .mode-stat span { font-weight: 700; }
+
+  /* Capability Matrix */
+  .matrix-table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-size: 0.78rem; }
+  .matrix-table th { background: var(--surface2); color: var(--accent2); padding: 0.6rem; text-align: left; border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
+  .matrix-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
+  .matrix-table tr:hover { background: rgba(255,255,255,0.02); }
+  .matrix-table .agent-col { font-family: monospace; font-weight: 600; color: var(--accent); }
+  .check { color: var(--green); }
+  .dash { color: #333; }
+
+  /* Concept callout */
+  .concept-box { background: var(--surface); border-left: 4px solid var(--accent2); border-radius: 0 8px 8px 0; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+  .concept-box h4 { color: var(--accent2); font-size: 0.9rem; margin-bottom: 0.4rem; }
+  .concept-box p { color: var(--text-dim); font-size: 0.85rem; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    body { padding: 1rem; }
+    .phases-container { grid-template-columns: 1fr; }
+    .phase-divider { flex-direction: row; padding-top: 0; }
+    .phase-divider .label { writing-mode: horizontal-tb; margin-top: 0; margin-left: 0.5rem; }
+    .schema-container { grid-template-columns: 1fr; }
+    .modes-grid { grid-template-columns: 1fr; }
+    .module-row { grid-template-columns: 1fr; }
+    .module-label { text-align: left; }
+  }
+
+  footer { text-align: center; color: #333; font-size: 0.7rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #1a1a1a; }
+</style>
+</head>
+<body>
+
+<div class="max-w">
+
+<h1>Synkra AIOS Architecture</h1>
+<p class="subtitle">AI-Orchestrated System for Full Stack Development</p>
+<div class="version-badge"><span>v4.2.13 &mdash; Installed 2026-02-18</span></div>
+
+<!-- ============ STATS ============ -->
+<div class="stats-grid">
+  <div class="stat purple"><div class="num">12</div><div class="label">Agents</div></div>
+  <div class="stat red"><div class="num">115+</div><div class="label">Tasks</div></div>
+  <div class="stat pink"><div class="num">52+</div><div class="label">Templates</div></div>
+  <div class="stat yellow"><div class="num">16+</div><div class="label">Checklists</div></div>
+  <div class="stat green"><div class="num">13</div><div class="label">Workflows</div></div>
+  <div class="stat blue"><div class="num">5</div><div class="label">Modules</div></div>
+  <div class="stat cyan"><div class="num">4</div><div class="label">Schemas</div></div>
+</div>
+
+<!-- ============ SECTION 1: WHAT IS AIOS ============ -->
+<div class="section-header">
+  <span class="section-num">Section 1</span>
+  <h2>What is Synkra AIOS?</h2>
+  <p>A meta-framework that orchestrates AI agents to handle complex development workflows</p>
+</div>
+
+<div class="concept-box">
+  <h4>The Two Key Innovations</h4>
+  <p><strong>1. Agentic Planning:</strong> Dedicated agents (analyst, pm, architect) collaborate to create detailed PRD and Architecture docs through advanced prompt engineering and human-in-the-loop refinement.</p>
+  <p style="margin-top: 0.5rem;"><strong>2. Engineering-Contextualized Development:</strong> The sm (Scrum Master) transforms plans into hyper-detailed stories that contain everything the dev agent needs &mdash; complete context, implementation details, and architectural guidance embedded directly.</p>
+</div>
+
+<!-- ============ SECTION 2: CONSTITUTION ============ -->
+<div class="section-header">
+  <span class="section-num">Section 2</span>
+  <h2>Constitution &mdash; 6 Non-Negotiable Principles</h2>
+  <p>Every agent, task, and workflow MUST respect these. Violations are blocked by quality gates.</p>
+</div>
+
+<div class="philosophy-box">
+  <div class="principle"><span class="num">I</span><span class="name">CLI First</span><span class="desc">CLI is the source of truth. Dashboards observe, never control. UI is never required.</span></div>
+  <div class="principle"><span class="num">II</span><span class="name">Agent Authority</span><span class="desc">Each agent has exclusive authorities. No agent can assume another's authority. Delegate to the appropriate agent.</span></div>
+  <div class="principle"><span class="num">III</span><span class="name">Story-Driven Dev</span><span class="desc">All development starts and ends with a story. No code without a story. Track progress via checkboxes.</span></div>
+  <div class="principle"><span class="num">IV</span><span class="name">No Invention</span><span class="desc">Specs don't invent &mdash; they derive from requirements. Every statement must trace to a documented requirement.</span></div>
+  <div class="principle"><span class="num">V</span><span class="name">Quality First</span><span class="desc">Non-negotiable. Lint, typecheck, test, build must all pass. Quality gates block merge.</span></div>
+  <div class="principle"><span class="num">VI</span><span class="name">Absolute Imports</span><span class="desc">Always use @/ alias. No relative imports (../../). Reduces coupling, improves refactoring.</span></div>
+</div>
+
+<!-- ============ SECTION 3: TWO PHASES ============ -->
+<div class="section-header">
+  <span class="section-num">Section 3</span>
+  <h2>Two-Phase Workflow</h2>
+  <p>Separates strategic planning from tactical implementation</p>
+</div>
+
+<div class="phases-container">
+  <div class="phase-card phase-1">
+    <h3><span style="font-size:1.3rem">&#127760;</span> Phase 1: Planning (Web UI)</h3>
+    <ul>
+      <li><span class="agent-tag">@analyst</span> Create project briefing</li>
+      <li><span class="agent-tag">@pm</span> Develop full PRD</li>
+      <li><span class="agent-tag">@architect</span> Design system architecture</li>
+      <li><span class="agent-tag">@ux-expert</span> UX design (optional)</li>
+    </ul>
+    <p style="margin-top:0.8rem; font-size:0.78rem; color:var(--text-dim);">Output: docs/prd/, docs/architecture/, docs/brief/</p>
+  </div>
+
+  <div class="phase-divider">
+    <span>&#10145;</span>
+    <span class="label">handoff</span>
+  </div>
+
+  <div class="phase-card phase-2">
+    <h3><span style="font-size:1.3rem">&#128187;</span> Phase 2: Development (IDE)</h3>
+    <ul>
+      <li><span class="agent-tag">@sm</span> Fragment PRD into stories</li>
+      <li><span class="agent-tag">@dev</span> Implement code</li>
+      <li><span class="agent-tag">@qa</span> Test &amp; validate</li>
+      <li><span class="agent-tag">@po</span> Manage backlog &amp; priorities</li>
+      <li><span class="agent-tag">@devops</span> Push, PR, CI/CD</li>
+    </ul>
+    <p style="margin-top:0.8rem; font-size:0.78rem; color:var(--text-dim);">Output: docs/stories/, src/, tests/</p>
+  </div>
+</div>
+
+<!-- ============ SECTION 4: MODULAR ARCHITECTURE ============ -->
+<div class="section-header">
+  <span class="section-num">Section 4</span>
+  <h2>Modular Architecture (ADR-002)</h2>
+  <p>Layered dependency model: infrastructure &larr; core &larr; development &larr; product</p>
+</div>
+
+<div class="modules-diagram">
+  <div class="module-row">
+    <div class="module-label mod-infra-label">infrastructure/</div>
+    <div class="module-bar mod-infra">
+      <span class="item">git-wrapper</span>
+      <span class="item">pm-adapters</span>
+      <span class="item">tools/</span>
+      <span class="item">template-engine</span>
+      <span class="item">validators</span>
+      <span class="item">ide-sync</span>
+      <span class="item">llm-routing</span>
+      <span class="count">50+ scripts</span>
+    </div>
+  </div>
+  <div class="dep-arrow">&#8593; depends on nothing (base layer)</div>
+
+  <div class="module-row">
+    <div class="module-label mod-core-label">core/</div>
+    <div class="module-bar mod-core">
+      <span class="item">config-cache</span>
+      <span class="item">elicitation-engine</span>
+      <span class="item">session-manager</span>
+      <span class="item">orchestration</span>
+      <span class="item">health-check</span>
+      <span class="item">quality-gates</span>
+      <span class="item">memory</span>
+      <span class="count">runtime engine</span>
+    </div>
+  </div>
+  <div class="dep-arrow">&#8593; depends on infrastructure/</div>
+
+  <div class="module-row">
+    <div class="module-label mod-dev-label">development/</div>
+    <div class="module-bar mod-dev">
+      <span class="item">11 agents</span>
+      <span class="item">5 teams</span>
+      <span class="item">115+ tasks</span>
+      <span class="item">13 workflows</span>
+      <span class="item">3 checklists</span>
+      <span class="item">24 scripts</span>
+      <span class="count">agent layer</span>
+    </div>
+  </div>
+  <div class="dep-arrow">&#8593; depends on infrastructure/ + core/</div>
+
+  <div class="module-row">
+    <div class="module-label mod-product-label">product/</div>
+    <div class="module-bar mod-product">
+      <span class="item">52+ templates</span>
+      <span class="item">16 checklists</span>
+      <span class="item">6 data files</span>
+      <span class="item">IDE rules</span>
+      <span class="item">SQL templates</span>
+      <span class="count">PM/PO assets</span>
+    </div>
+  </div>
+  <div class="dep-arrow">&#8593; depends on infrastructure/ + core/</div>
+
+  <div class="module-row">
+    <div class="module-label mod-extra-label">supporting/</div>
+    <div class="module-bar mod-extra">
+      <span class="item">schemas/</span>
+      <span class="item">data/</span>
+      <span class="item">elicitation/</span>
+      <span class="item">manifests/</span>
+      <span class="item">cli/</span>
+      <span class="item">workflow-intelligence/</span>
+      <span class="item">presets/</span>
+      <span class="count">cross-cutting</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SECTION 5: AGENTS ============ -->
+<div class="section-header">
+  <span class="section-num">Section 5</span>
+  <h2>Agent System &mdash; 12 Agents</h2>
+  <p>Activated with @agent-name. Commands use * prefix. Each has persona, voice DNA, frameworks, and operational files.</p>
+</div>
+
+<div class="agent-grid">
+  <div class="agent-card">
+    <div class="agent-icon">&#128081;</div>
+    <div class="agent-name">Orion</div>
+    <div class="agent-id">@aios-master</div>
+    <div class="agent-role">Master Orchestrator & Framework Developer</div>
+    <div class="agent-type type-meta">META</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128202;</div>
+    <div class="agent-name">Analyst</div>
+    <div class="agent-id">@analyst</div>
+    <div class="agent-role">Business Analyst &mdash; briefings, requirements, research</div>
+    <div class="agent-type type-planning">PLANNING</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#127959;</div>
+    <div class="agent-name">Architect</div>
+    <div class="agent-id">@architect</div>
+    <div class="agent-role">System design, tech stack, patterns, data models</div>
+    <div class="agent-type type-planning">PLANNING</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128203;</div>
+    <div class="agent-name">PM</div>
+    <div class="agent-id">@pm</div>
+    <div class="agent-role">Product Manager &mdash; PRDs, features, roadmaps</div>
+    <div class="agent-type type-planning">PLANNING</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128188;</div>
+    <div class="agent-name">PO</div>
+    <div class="agent-id">@po</div>
+    <div class="agent-role">Product Owner &mdash; backlog, priorities, acceptance</div>
+    <div class="agent-type type-planning">PLANNING</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128187;</div>
+    <div class="agent-name">Dex</div>
+    <div class="agent-id">@dev</div>
+    <div class="agent-role">Full Stack Developer &mdash; implementation, debugging</div>
+    <div class="agent-type type-dev">DEV</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128296;</div>
+    <div class="agent-name">SM</div>
+    <div class="agent-id">@sm</div>
+    <div class="agent-role">Scrum Master &mdash; stories, sprints, ceremonies</div>
+    <div class="agent-type type-quality">PROCESS</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128270;</div>
+    <div class="agent-name">QA</div>
+    <div class="agent-id">@qa</div>
+    <div class="agent-role">Quality Assurance &mdash; testing, validation, review</div>
+    <div class="agent-type type-quality">QUALITY</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#9881;</div>
+    <div class="agent-name">DevOps</div>
+    <div class="agent-id">@devops</div>
+    <div class="agent-role">Git push, PRs, releases, CI/CD, MCP management</div>
+    <div class="agent-type type-ops">OPS</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128190;</div>
+    <div class="agent-name">Data Engineer</div>
+    <div class="agent-id">@data-engineer</div>
+    <div class="agent-role">Data pipelines, database design, SQL</div>
+    <div class="agent-type type-dev">DEV</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#127912;</div>
+    <div class="agent-name">UX Expert</div>
+    <div class="agent-id">@ux-design-expert</div>
+    <div class="agent-role">UX design, wireframes, user flows, accessibility</div>
+    <div class="agent-type type-planning">PLANNING</div>
+  </div>
+  <div class="agent-card">
+    <div class="agent-icon">&#128230;</div>
+    <div class="agent-name">Squad Creator</div>
+    <div class="agent-id">@squad-creator</div>
+    <div class="agent-role">Create, validate, publish, and extend squads</div>
+    <div class="agent-type type-meta">META</div>
+  </div>
+</div>
+
+<!-- ============ SECTION 6: AGENT ANATOMY ============ -->
+<div class="section-header">
+  <span class="section-num">Section 6</span>
+  <h2>Agent Anatomy &mdash; Hybrid Loader v3</h2>
+  <p>Each agent is a Markdown file with embedded YAML defining its complete operating system</p>
+</div>
+
+<div class="schema-container">
+  <div class="schema-card">
+    <h4 style="color:#93c5fd">V2 Fields (Base Agent Structure)</h4>
+    <div class="field-list">
+      <span class="required">agent:</span> name, id, title, icon, whenToUse<br>
+      <span class="required">persona_profile:</span> archetype, zodiac, communication<br>
+      &nbsp;&nbsp;communication: tone, emoji_frequency, vocabulary<br>
+      &nbsp;&nbsp;greeting_levels: minimal, named, archetypal<br>
+      <span class="required">persona:</span> role, style, identity, focus<br>
+      <span class="required">core_principles:</span> [5-9 items]<br>
+      <span class="required">commands:</span> [*help, *exit, + domain cmds]<br>
+      <span class="required">dependencies:</span><br>
+      &nbsp;&nbsp;tasks: [.md files]<br>
+      &nbsp;&nbsp;templates: [.md/.yaml files]<br>
+      &nbsp;&nbsp;checklists: [.md files]<br>
+      &nbsp;&nbsp;tools: [tool configs]<br>
+      <span class="optional">voice_dna:</span> sentence_starters, metaphors, vocab<br>
+      <span class="optional">output_examples:</span> [task, input, output]<br>
+      <span class="optional">anti_patterns:</span> never_do, red_flags<br>
+      <span class="optional">completion_criteria:</span> done_when, handoff_to
+    </div>
+  </div>
+  <div class="schema-card">
+    <h4 style="color:#86efac">V3 Fields (autoClaude Extension)</h4>
+    <div class="field-list">
+      <span class="v3-new">autoClaude:</span> version: '3.0'<br><br>
+      <span class="v3-new">specPipeline:</span><br>
+      &nbsp;&nbsp;canGather, canAssess, canResearch<br>
+      &nbsp;&nbsp;canWrite, canCritique<br><br>
+      <span class="v3-new">execution:</span><br>
+      &nbsp;&nbsp;canCreatePlan, canCreateContext<br>
+      &nbsp;&nbsp;canExecute, canVerify<br>
+      &nbsp;&nbsp;selfCritique: { enabled, checklistRef }<br><br>
+      <span class="v3-new">recovery:</span><br>
+      &nbsp;&nbsp;canTrack, canRollback<br>
+      &nbsp;&nbsp;maxAttempts, stuckDetection<br><br>
+      <span class="v3-new">qa:</span><br>
+      &nbsp;&nbsp;canReview, canFixRequest<br>
+      &nbsp;&nbsp;reviewPhases, maxIterations<br><br>
+      <span class="v3-new">memory:</span><br>
+      &nbsp;&nbsp;canCaptureInsights, canExtractPatterns<br><br>
+      <span class="v3-new">worktree:</span><br>
+      &nbsp;&nbsp;canCreate, canMerge, canCleanup
+    </div>
+  </div>
+</div>
+
+<div class="concept-box">
+  <h4>Hybrid Loader Activation Flow</h4>
+  <p>1. Read entire .md file &rarr; 2. Parse embedded YAML &rarr; 3. Adopt persona &rarr; 4. Run UnifiedActivationPipeline (loads config, session, project status, git config in parallel) &rarr; 5. Build greeting via GreetingBuilder &rarr; 6. Display greeting &rarr; 7. HALT and await user input. Dependencies are loaded ONLY when commands are executed.</p>
+</div>
+
+<!-- ============ SECTION 7: AGENT CAPABILITY MATRIX ============ -->
+<div class="section-header">
+  <span class="section-num">Section 7</span>
+  <h2>Agent Authority Matrix</h2>
+  <p>Who can do what. Exclusive authorities are enforced by quality gates.</p>
+</div>
+
+<table class="matrix-table">
+  <thead>
+    <tr>
+      <th>Agent</th>
+      <th>Spec Pipeline</th>
+      <th>Execution</th>
+      <th>Recovery</th>
+      <th>QA</th>
+      <th>Memory</th>
+      <th>Worktree</th>
+      <th>Exclusive Rights</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="agent-col">@aios-master</td>
+      <td><span class="check">ALL</span></td>
+      <td><span class="check">ALL</span></td>
+      <td><span class="check">ALL</span></td>
+      <td><span class="check">ALL</span></td>
+      <td><span class="check">ALL</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Framework creation, agent creation</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@pm</td>
+      <td><span class="check">gather, write</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>PRD creation</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@architect</td>
+      <td><span class="check">assess</span></td>
+      <td><span class="check">plan, context</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Architecture decisions</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@analyst</td>
+      <td><span class="check">research</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="check">extract</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Briefing creation</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@dev</td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="check">execute, verify</span></td>
+      <td><span class="check">track, rollback</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="check">capture</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Code implementation</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@qa</td>
+      <td><span class="check">critique</span></td>
+      <td><span class="check">verify</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="check">review, fix</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Quality verdicts</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@sm</td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td>Story creation</td>
+    </tr>
+    <tr>
+      <td class="agent-col">@devops</td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="dash">&mdash;</span></td>
+      <td><span class="check">ALL</span></td>
+      <td>git push, PRs, releases, tags</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============ SECTION 8: QUALITY GATE ============ -->
+<div class="section-header">
+  <span class="section-num">Section 8</span>
+  <h2>Agent Quality Gate &mdash; 6 Levels</h2>
+  <p>Every agent must pass these levels. Blocking items prevent publication. Min 800 lines, valid YAML, no placeholders.</p>
+</div>
+
+<div class="qg-levels">
+  <div class="qg-level qg-0">
+    <div class="level-num">L0</div>
+    <div class="level-name">Loader Config</div>
+    <div class="level-desc">ACTIVATION-NOTICE, IDE-FILE-RESOLUTION, REQUEST-RESOLUTION, command_loader</div>
+  </div>
+  <div class="qg-level qg-1">
+    <div class="level-num">L1</div>
+    <div class="level-name">Identity</div>
+    <div class="level-desc">agent.name, id (kebab), tier, whenToUse, persona (role, style, identity, focus)</div>
+  </div>
+  <div class="qg-level qg-2">
+    <div class="level-num">L2</div>
+    <div class="level-name">Operational</div>
+    <div class="level-desc">5-9 core_principles, 1+ frameworks (name, philosophy, steps, examples), 5+ commands</div>
+  </div>
+  <div class="qg-level qg-3">
+    <div class="level-num">L3</div>
+    <div class="level-name">Voice DNA</div>
+    <div class="level-desc">sentence_starters, metaphors, vocabulary (always_use 5+, never_use 3+), behavioral_states</div>
+  </div>
+  <div class="qg-level qg-4">
+    <div class="level-num">L4</div>
+    <div class="level-name">Quality</div>
+    <div class="level-desc">3+ output_examples, 5+ anti_patterns, completion_criteria, handoff, objection_algorithms</div>
+  </div>
+  <div class="qg-level qg-5">
+    <div class="level-num">L5</div>
+    <div class="level-name">Credibility</div>
+    <div class="level-desc">Domain-specific: authority_proof, career_achievements (for specialist agents)</div>
+  </div>
+</div>
+
+<div class="concept-box">
+  <h4>Maturity Scoring</h4>
+  <p>Agents are scored on a 0&ndash;10 scale across all levels. <strong>Level 1 (Nível 1):</strong> &lt; 5.0 &mdash; draft, not usable. <strong>Level 2 (Nível 2):</strong> 5.0&ndash;6.9 &mdash; functional but incomplete. <strong>Level 3 (Nível 3):</strong> &ge; 7.0 &mdash; production-ready. Target for all agents is Nível 3+.</p>
+</div>
+
+<!-- ============ SECTION 9: DEVELOPMENT MODES ============ -->
+<div class="section-header">
+  <span class="section-num">Section 9</span>
+  <h2>Development Modes</h2>
+  <p>Three modes accommodate different skill levels and time constraints</p>
+</div>
+
+<div class="modes-grid">
+  <div class="mode-card" style="border-color: var(--red);">
+    <div class="mode-icon">&#128640;</div>
+    <div class="mode-name" style="color: #fca5a5;">YOLO Mode</div>
+    <div class="mode-desc">Autonomous decisions. Fast execution. All decisions logged for review.</div>
+    <div class="mode-stat">Prompts: <span>0-1</span></div>
+    <div class="mode-stat">Speed: <span>Fastest</span></div>
+    <div class="mode-stat">Control: <span>Lowest</span></div>
+    <div class="mode-stat">Best for: <span>Simple CRUD, bug fixes</span></div>
+  </div>
+  <div class="mode-card" style="border-color: var(--blue);">
+    <div class="mode-icon">&#129309;</div>
+    <div class="mode-name" style="color: #93c5fd;">Interactive Mode</div>
+    <div class="mode-desc">Decision checkpoints. Educational explanations. Balanced speed/control.</div>
+    <div class="mode-stat">Prompts: <span>5-10</span></div>
+    <div class="mode-stat">Speed: <span>Medium</span></div>
+    <div class="mode-stat">Control: <span>Medium</span></div>
+    <div class="mode-stat">Best for: <span>Learning, refactoring</span></div>
+  </div>
+  <div class="mode-card" style="border-color: var(--green);">
+    <div class="mode-icon">&#128203;</div>
+    <div class="mode-name" style="color: #86efac;">Pre-Flight Mode</div>
+    <div class="mode-desc">Full questionnaire upfront. Zero ambiguity. Maximum control.</div>
+    <div class="mode-stat">Prompts: <span>10-30</span></div>
+    <div class="mode-stat">Speed: <span>Slowest</span></div>
+    <div class="mode-stat">Control: <span>Highest</span></div>
+    <div class="mode-stat">Best for: <span>Critical features, auth</span></div>
+  </div>
+</div>
+
+<!-- ============ SECTION 10: COMPLETE FLOW ============ -->
+<div class="section-header">
+  <span class="section-num">Section 10</span>
+  <h2>End-to-End Development Flow</h2>
+  <p>From idea to production &mdash; the complete agent pipeline</p>
+</div>
+
+<div class="flow-container">
+  <div class="flow-label">Planning Phase (Web UI)</div>
+  <div class="flow-row">
+    <div class="flow-box fb-blue">&#128161; Idea</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-blue">@analyst<br>Brief</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-purple">@pm<br>PRD</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-cyan">@architect<br>Architecture</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-purple">@ux-expert<br>UX (optional)</div>
+  </div>
+
+  <div style="text-align:center; color:#444; font-size:1.5rem; margin: 0.5rem 0;">&#8595;</div>
+  <div class="flow-label">Development Phase (IDE)</div>
+
+  <div class="flow-row">
+    <div class="flow-box fb-yellow">@sm<br>Fragment Stories</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-green">@dev<br>Implement</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-red">@qa<br>Validate</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-orange">@devops<br>Push &amp; PR</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-green">&#9989; Done</div>
+  </div>
+
+  <div style="text-align:center; margin-top:1rem;">
+    <span style="font-size:0.72rem; color:var(--text-dim);">Loop: @qa fails &rarr; @dev fixes &rarr; @qa re-validates &mdash; @po re-prioritizes at any point</span>
+  </div>
+</div>
+
+<!-- ============ SECTION 11: AGENT CREATION PIPELINE ============ -->
+<div class="section-header">
+  <span class="section-num">Section 11</span>
+  <h2>Agent Creation Pipeline &mdash; 8 Phases</h2>
+  <p>The create-agent task: how new agents are born</p>
+</div>
+
+<div class="flow-container">
+  <div class="flow-row">
+    <div class="flow-box fb-cyan">Phase 0<br>Context</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-blue">Phase 1<br>Research</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-purple">Phase 2<br>Extraction</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-green">Phase 3<br>Creation</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-yellow">Phase 4<br>Quality Gate</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-orange">Phase 5<br>Infra Ops</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-red">Phase 6<br>Validation</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box fb-green">Phase 7<br>Handoff</div>
+  </div>
+  <div style="font-size:0.75rem; color:var(--text-dim); text-align:center; margin-top:0.5rem;">
+    Phase 0: Identify pack + type &nbsp;|&nbsp; Phase 1: Deep research (never create without research) &nbsp;|&nbsp; Phase 2: Extract framework + classify tier &nbsp;|&nbsp; Phase 3: Generate agent file<br>
+    Phase 4: Run quality gate (L0-L5) &nbsp;|&nbsp; Phase 5: command_loader, tasks, templates, checklists &nbsp;|&nbsp; Phase 6: Maturity score &ge; 7.0 &nbsp;|&nbsp; Phase 7: Summary + next steps
+  </div>
+</div>
+
+<!-- ============ SECTION 12: FILE TREE ============ -->
+<div class="section-header">
+  <span class="section-num">Section 12</span>
+  <h2>Complete File Structure</h2>
+  <p>The .aios-core/ directory &mdash; installed as a framework dependency in your project</p>
+</div>
+
+<div class="tree-container">
+<span class="folder">.aios-core/</span><span class="count-badge">v4.2.13</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="file">index.js</span> <span class="comment">// Main entry (CommonJS)</span><br>
+<span class="branch">+-- </span><span class="file">index.esm.js</span> <span class="comment">// ES Module entry</span><br>
+<span class="branch">+-- </span><span class="file">core-config.yaml</span> <span class="comment">// Global framework config</span><br>
+<span class="branch">+-- </span><span class="file">constitution.md</span> <span class="comment">// 6 non-negotiable principles</span><br>
+<span class="branch">+-- </span><span class="file">user-guide.md</span> <span class="comment">// Complete user guide</span><br>
+<span class="branch">+-- </span><span class="file">package.json</span> <span class="comment">// @synkra/aios-core</span><br>
+<span class="branch">+-- </span><span class="file">version.json</span> <span class="comment">// Version + file hashes</span><br>
+<span class="branch">+-- </span><span class="file">install-manifest.yaml</span> <span class="comment">// All installed files</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">core/</span> <span class="comment">// Runtime engine</span><span class="count-badge">220+ files</span><br>
+<span class="branch">|   +-- </span><span class="folder">config/</span> <span class="comment">config-cache, config-loader, env-interpolator</span><br>
+<span class="branch">|   +-- </span><span class="folder">elicitation/</span> <span class="comment">engine, session-manager, agent/task/workflow</span><br>
+<span class="branch">|   +-- </span><span class="folder">session/</span> <span class="comment">context-detector, context-loader</span><br>
+<span class="branch">|   +-- </span><span class="folder">orchestration/</span> <span class="comment">master-orchestrator, agent-invoker, workflow-executor</span><br>
+<span class="branch">|   +-- </span><span class="folder">execution/</span> <span class="comment">build-orchestrator, parallel-executor, wave-executor</span><br>
+<span class="branch">|   +-- </span><span class="folder">health-check/</span> <span class="comment">60+ checks across 6 domains</span><br>
+<span class="branch">|   +-- </span><span class="folder">quality-gates/</span> <span class="comment">layer1-precommit, layer2-pr, layer3-human-review</span><br>
+<span class="branch">|   +-- </span><span class="folder">memory/</span> <span class="comment">gotchas-memory, file-evolution-tracker</span><br>
+<span class="branch">|   +-- </span><span class="folder">registry/</span> <span class="comment">service-registry, build-registry</span><br>
+<span class="branch">|   +-- </span><span class="folder">permissions/</span> <span class="comment">operation-guard, permission-mode</span><br>
+<span class="branch">|   +-- </span><span class="folder">utils/</span> <span class="comment">output-formatter, yaml-validator, security-utils</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">development/</span> <span class="comment">// Agent layer</span><span class="count-badge">300+ files</span><br>
+<span class="branch">|   +-- </span><span class="folder">agents/</span> <span class="comment">11 agent .md files (aios-master, dev, qa, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">agent-teams/</span> <span class="comment">5 team configs (all, fullstack, minimal, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">tasks/</span> <span class="comment">115+ task .md files (create-agent, develop-story, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">workflows/</span> <span class="comment">13 workflow .yaml files (greenfield, brownfield, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">checklists/</span> <span class="comment">agent-quality-gate, self-critique, brownfield</span><br>
+<span class="branch">|   +-- </span><span class="folder">data/</span> <span class="comment">tier-system, quality-dimensions, decision-heuristics</span><br>
+<span class="branch">|   +-- </span><span class="folder">scripts/</span> <span class="comment">24 JS modules (greeting-builder, story-manager, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">templates/</span> <span class="comment">agent-template, task-template, service-template/</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">product/</span> <span class="comment">// PM/PO assets</span><span class="count-badge">80+ files</span><br>
+<span class="branch">|   +-- </span><span class="folder">templates/</span> <span class="comment">52+ (prd, story, epic, architecture, IDE rules, SQL)</span><br>
+<span class="branch">|   +-- </span><span class="folder">checklists/</span> <span class="comment">16+ (architect, pm, po, story-dod, pre-push, etc.)</span><br>
+<span class="branch">|   +-- </span><span class="folder">data/</span> <span class="comment">brainstorming, elicitation, test-levels, preferences</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">infrastructure/</span> <span class="comment">// Base layer</span><span class="count-badge">150+ files</span><br>
+<span class="branch">|   +-- </span><span class="folder">scripts/</span> <span class="comment">50+ (git-wrapper, pm-adapters, validators, analyzers)</span><br>
+<span class="branch">|   +-- </span><span class="folder">tools/</span> <span class="comment">cli/ (github, railway, supabase) + mcp/ (9 configs)</span><br>
+<span class="branch">|   +-- </span><span class="folder">integrations/</span> <span class="comment">pm-adapters (clickup, github, jira, local)</span><br>
+<span class="branch">|   +-- </span><span class="folder">templates/</span> <span class="comment">gitignore, CI/CD, coding-standards, tech-stack</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">schemas/</span> <span class="comment">// Validation schemas</span><br>
+<span class="branch">|   +-- </span><span class="file">agent-v3-schema.json</span><br>
+<span class="branch">|   +-- </span><span class="file">task-v3-schema.json</span><br>
+<span class="branch">|   +-- </span><span class="file">squad-schema.json</span><br>
+<span class="branch">|   +-- </span><span class="file">validate-v3-schema.js</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">data/</span> <span class="comment">// Shared knowledge base</span><br>
+<span class="branch">|   +-- </span><span class="file">aios-kb.md</span> <span class="comment">entity-registry, learned-patterns, workflow-patterns</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">elicitation/</span> <span class="comment">// Interactive prompting</span><br>
+<span class="branch">|   +-- </span><span class="file">agent-elicitation.js</span><br>
+<span class="branch">|   +-- </span><span class="file">task-elicitation.js</span><br>
+<span class="branch">|   +-- </span><span class="file">workflow-elicitation.js</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">workflow-intelligence/</span> <span class="comment">// Pattern learning</span><br>
+<span class="branch">|   +-- </span><span class="file">suggestion-engine, wave-analyzer, pattern-capture</span><br>
+<span class="branch">|</span><br>
+<span class="branch">+-- </span><span class="folder">cli/</span> <span class="comment">// CLI commands</span><br>
+<span class="branch">+-- </span><span class="folder">manifests/</span> <span class="comment">// agents.csv, tasks.csv, workers.csv</span><br>
+<span class="branch">+-- </span><span class="folder">presets/</span> <span class="comment">// Pre-configured setups</span><br>
+<span class="branch">+-- </span><span class="folder">monitor/</span> <span class="comment">// Python hooks (pre/post tool use, events)</span><br>
+</div>
+
+<!-- ============ SECTION 13: CONFIG ============ -->
+<div class="section-header">
+  <span class="section-num">Section 13</span>
+  <h2>Configuration System</h2>
+  <p>core-config.yaml controls framework behavior, IDE integration, lazy loading, and more</p>
+</div>
+
+<div class="schema-container">
+  <div class="schema-card">
+    <h4 style="color:var(--accent2);">Key Configuration Areas</h4>
+    <div class="field-list">
+      <span class="required">project:</span> type (brownfield), version<br>
+      <span class="required">ide:</span> selected IDEs (claude-code, codex)<br>
+      <span class="required">mcp:</span> enabled, configLocation, servers<br>
+      <span class="required">prd:</span> prdFile, sharded, epicFilePattern<br>
+      <span class="required">architecture:</span> file, sharded, location<br>
+      <span class="required">devLoadAlwaysFiles:</span> coding-standards, tech-stack, source-tree<br>
+      <span class="required">lazyLoading:</span> enabled, heavySections<br>
+      <span class="required">git:</span> showConfigWarning, cacheTimeSeconds<br>
+      <span class="required">decisionLogging:</span> enabled, format (adr)<br>
+      <span class="required">agentIdentity:</span> greeting, contextDetection, sessionDetection<br>
+      <span class="required">projectStatus:</span> components (git, recentWork, currentStory)
+    </div>
+  </div>
+  <div class="schema-card">
+    <h4 style="color:var(--accent2);">Path Configuration</h4>
+    <div class="field-list">
+      <span class="optional">toolsLocation:</span> .aios-core/tools<br>
+      <span class="optional">scriptsLocation:</span> .aios-core/scripts<br>
+      <span class="optional">dataLocation:</span> .aios-core/data<br>
+      <span class="optional">elicitationLocation:</span> .aios-core/elicitation<br>
+      <span class="optional">squadsLocation:</span> squads<br>
+      <span class="optional">mindsLocation:</span> outputs/minds<br>
+      <span class="optional">devStoryLocation:</span> docs/stories<br>
+      <span class="optional">frameworkDocsLocation:</span> docs/framework<br>
+      <span class="optional">projectDocsLocation:</span> docs/architecture/project-decisions<br>
+      <span class="optional">devDebugLog:</span> .ai/debug-log.md<br>
+      <span class="optional">qaLocation:</span> docs/qa<br>
+      <span class="optional">slashPrefix:</span> AIOS<br>
+      <span class="optional">user_profile:</span> advanced
+    </div>
+  </div>
+</div>
+
+<!-- ============ SECTION 14: KEY CONCEPTS SUMMARY ============ -->
+<div class="section-header">
+  <span class="section-num">Section 14</span>
+  <h2>Key Concepts Summary</h2>
+  <p>The building blocks you need to understand before extending AIOS</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+  <div class="concept-box" style="border-color: var(--blue);">
+    <h4 style="color: var(--blue);">Agent = Persona + Operations</h4>
+    <p>Each agent is a .md file with YAML defining identity, persona, voice, commands, and dependencies. They are self-contained operating systems.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--green);">
+    <h4 style="color: var(--green);">Task = Executable Workflow</h4>
+    <p>Tasks are .md files with YAML frontmatter. They define inputs, outputs, steps, validation, and execution modes (yolo/interactive/preflight).</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--purple);">
+    <h4 style="color: var(--purple);">Workflow = Multi-Step Pipeline</h4>
+    <p>Workflows are .yaml files that sequence tasks across agents. They define dependencies, handoffs, and quality gates.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--yellow);">
+    <h4 style="color: var(--yellow);">Checklist = Validation Gate</h4>
+    <p>Checklists are .md files with YAML blocks defining checks (blocking/recommended), thresholds, and scoring formulas.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--pink);">
+    <h4 style="color: var(--pink);">Template = Reusable Blueprint</h4>
+    <p>Templates are .md/.yaml/.hbs files with placeholders. Used by agents to generate PRDs, stories, architecture docs, code, etc.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--cyan);">
+    <h4 style="color: var(--cyan);">Schema = Quality Contract</h4>
+    <p>JSON Schema files defining the exact structure agents, tasks, and squads must follow. Validated by validate-v3-schema.js.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--accent);">
+    <h4 style="color: var(--accent);">Story = Unit of Work</h4>
+    <p>Stories live in docs/stories/. They are the single source of truth for each feature. Checkboxes track progress. Notes enable inter-agent communication.</p>
+  </div>
+  <div class="concept-box" style="border-color: var(--red);">
+    <h4 style="color: var(--red);">Constitution = Law</h4>
+    <p>6 principles that ALL agents MUST follow. Violations are blocked by quality gates. CLI First, Agent Authority, Story-Driven, No Invention, Quality First, Absolute Imports.</p>
+  </div>
+</div>
+
+<footer>
+  Synkra AIOS v4.2.13 &mdash; AI-Orchestrated System for Full Stack Development &mdash; Reference architecture for Ignite OS organizational module
+</footer>
+
+</div>
+
+</body>
+</html>

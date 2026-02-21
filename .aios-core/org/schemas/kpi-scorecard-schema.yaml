@@ -1,0 +1,720 @@
+# KPI Scorecard Schema
+# Purpose: Define the EOS-based scorecard structure for department metrics
+# Used By: kpi-scorecard-template.md, kpi-alignment-checklist.md, define-kpis.md
+# Version: 1.0.0
+# Reference: org/data/eos-framework.md
+
+---
+
+# ============================================================================
+# SECTION 1: SCORECARD META
+# ============================================================================
+scorecard_meta:
+  description: "Scorecard identification and ownership"
+  required: true
+  fields:
+
+    department:
+      type: string
+      required: true
+      description: "Department ID this scorecard belongs to"
+      enum:
+        - tech
+        - strategy
+        - sales
+        - operations
+        - finance
+        - people
+
+    department_name:
+      type: string
+      required: true
+      description: "Human-readable department name"
+
+    quarter:
+      type: string
+      required: true
+      format: "Q{1-4} YYYY"
+      description: "Current quarter this scorecard covers"
+      example: "Q1 2026"
+
+    owner:
+      type: string
+      required: true
+      description: "Agent ID responsible for maintaining this scorecard"
+      rules:
+        - "Director agent if department has one"
+        - "Designated specialist if no director"
+
+    review_day:
+      type: string
+      required: true
+      description: "Day of the week when scorecard is reviewed (L10 meeting)"
+      enum:
+        - monday
+        - tuesday
+        - wednesday
+        - thursday
+        - friday
+      default: monday
+
+    created_date:
+      type: string
+      required: true
+      format: "YYYY-MM-DD"
+
+    last_updated:
+      type: string
+      required: true
+      format: "YYYY-MM-DD"
+
+    version:
+      type: string
+      required: true
+      format: "X.Y.Z"
+      description: "Scorecard version (incremented on structural changes)"
+
+# ============================================================================
+# SECTION 2: ROCKS (90-Day Goals)
+# ============================================================================
+rocks:
+  description: "Quarterly priorities — the most important things that MUST get done"
+  required: true
+  constraints:
+    min_items: 3
+    max_items: 7
+    rule: "Each Rock has exactly ONE owner"
+  fields:
+
+    items:
+      type: array
+      items:
+        type: object
+        required_fields: [id, title, owner, due_date, measurable_target, status]
+        fields:
+          id:
+            type: string
+            required: true
+            format: "ROCK-{dept}-{number}"
+            description: "Unique Rock identifier"
+            example: "ROCK-sales-001"
+
+          title:
+            type: string
+            required: true
+            max_length: 100
+            description: "Clear, specific title describing the goal"
+            example: "Increase MRR from R$50k to R$75k"
+
+          owner:
+            type: string
+            required: true
+            description: "Single agent ID responsible for this Rock"
+            rule: "Exactly one owner — no shared ownership"
+
+          quarter:
+            type: string
+            required: true
+            format: "Q{1-4} YYYY"
+
+          due_date:
+            type: string
+            required: true
+            format: "YYYY-MM-DD"
+            rule: "Must be within the quarter end date"
+
+          description:
+            type: string
+            required: false
+            description: "Detailed explanation of what needs to be accomplished"
+
+          measurable_target:
+            type: string
+            required: true
+            description: "SMART criteria — how we know it's done"
+            examples:
+              - "Reduce churn from 8% to 5%"
+              - "Launch 3 new product features"
+              - "Hire 2 senior developers"
+              - "Close 10 new enterprise deals"
+
+          status:
+            type: string
+            required: true
+            enum:
+              - on_track      # Progressing as expected
+              - off_track     # Behind schedule or at risk
+              - completed     # Goal achieved
+              - dropped       # Deliberately abandoned (with reason)
+            default: on_track
+
+          milestones:
+            type: array
+            required: false
+            items:
+              type: object
+              fields:
+                week_range:
+                  type: string
+                  format: "{start}-{end}"
+                  example: "1-4"
+                target:
+                  type: string
+                  description: "What should be accomplished in this period"
+                status:
+                  type: string
+                  enum: [pending, in_progress, completed, missed]
+            description: "Milestone checkpoints throughout the quarter"
+            recommended_count: 3
+
+          dependencies:
+            type: array
+            required: false
+            items: string
+            description: "Other Rocks or resources this Rock depends on"
+
+          notes:
+            type: string
+            required: false
+            description: "Weekly update notes from the owner"
+
+# ============================================================================
+# SECTION 3: METRICS (Weekly/Monthly KPIs)
+# ============================================================================
+metrics:
+  description: "Quantitative metrics that show department health"
+  required: true
+  constraints:
+    weekly:
+      min_items: 3
+      max_items: 15
+    monthly:
+      min_items: 2
+      max_items: 10
+    rule: "5-15 total metrics per department"
+  fields:
+
+    weekly:
+      type: array
+      required: true
+      description: "Metrics reviewed every week in L10 meeting"
+      items:
+        type: object
+        required_fields: [id, name, owner, type, target, direction]
+        fields:
+          id:
+            type: string
+            required: true
+            format: "KPI-{dept}-W{number}"
+            description: "Unique weekly metric identifier"
+            example: "KPI-sales-W001"
+
+          name:
+            type: string
+            required: true
+            max_length: 60
+            description: "Human-readable metric name"
+            example: "New leads generated"
+
+          owner:
+            type: string
+            required: true
+            description: "Agent ID responsible for this metric"
+
+          type:
+            type: string
+            required: true
+            enum:
+              - count          # Absolute number (e.g., 15 leads)
+              - percentage     # Ratio as % (e.g., 85% uptime)
+              - currency       # Monetary value (e.g., R$10,000)
+              - ratio          # X:Y ratio (e.g., 3:1 close ratio)
+              - boolean        # Yes/No (e.g., deploy happened)
+              - duration       # Time-based (e.g., 2.5 hours MTTR)
+            description: "Data type of the metric value"
+
+          unit:
+            type: string
+            required: false
+            description: "Unit of measurement"
+            examples:
+              - "leads"
+              - "%"
+              - "R$"
+              - "hours"
+              - "story points"
+
+          target:
+            type: number
+            required: true
+            description: "Goal value for this metric"
+
+          direction:
+            type: string
+            required: true
+            enum:
+              - higher_is_better   # Revenue, leads, velocity
+              - lower_is_better    # Bug count, churn, MTTR
+              - target_range       # Must be within a range
+            description: "Whether higher or lower values are desirable"
+
+          target_range:
+            type: object
+            required_when: "direction == target_range"
+            fields:
+              min:
+                type: number
+              max:
+                type: number
+            description: "Acceptable range when direction is target_range"
+
+          thresholds:
+            type: object
+            required: true
+            fields:
+              green:
+                type: string
+                description: "Condition for green status (on track)"
+                example: ">= 100% of target"
+              yellow:
+                type: string
+                description: "Condition for yellow status (at risk)"
+                example: ">= 80% of target"
+              red:
+                type: string
+                description: "Condition for red status (off track)"
+                example: "< 80% of target"
+
+          trailing_weeks:
+            type: integer
+            required: false
+            default: 13
+            description: "Number of weeks of history to display for trend analysis"
+
+          data_source:
+            type: string
+            required: true
+            description: "Where the metric value comes from"
+            examples:
+              - "Supabase: SELECT COUNT(*) FROM leads WHERE created_at >= current_week"
+              - "GitHub: PR merge count from gh api"
+              - "Manual: Agent reports during standup"
+              - "CRM: Pipeline value from contacts table"
+
+          current_value:
+            type: number
+            required: false
+            description: "Latest measured value"
+
+          current_status:
+            type: string
+            required: false
+            enum: [green, yellow, red]
+            description: "Current threshold status"
+
+    monthly:
+      type: array
+      required: true
+      description: "Metrics reviewed monthly (longer cycle, bigger picture)"
+      items:
+        type: object
+        required_fields: [id, name, owner, type, target, direction]
+        fields:
+          id:
+            type: string
+            required: true
+            format: "KPI-{dept}-M{number}"
+            example: "KPI-finance-M001"
+
+          name:
+            type: string
+            required: true
+
+          owner:
+            type: string
+            required: true
+
+          type:
+            type: string
+            required: true
+            enum: [count, percentage, currency, ratio, boolean, duration]
+
+          unit:
+            type: string
+            required: false
+
+          target:
+            type: number
+            required: true
+
+          direction:
+            type: string
+            required: true
+            enum: [higher_is_better, lower_is_better, target_range]
+
+          thresholds:
+            type: object
+            required: true
+            fields:
+              green: { type: string }
+              yellow: { type: string }
+              red: { type: string }
+
+          trailing_months:
+            type: integer
+            required: false
+            default: 12
+
+          data_source:
+            type: string
+            required: true
+
+          current_value:
+            type: number
+            required: false
+
+          current_status:
+            type: string
+            required: false
+            enum: [green, yellow, red]
+
+# ============================================================================
+# SECTION 4: ISSUES (IDS Format)
+# ============================================================================
+issues:
+  description: "Active issues tracked using the EOS IDS methodology"
+  required: true
+  fields:
+
+    items:
+      type: array
+      required: false
+      items:
+        type: object
+        required_fields: [id, title, raised_by, raised_date, priority, status]
+        fields:
+          id:
+            type: string
+            required: true
+            format: "ISSUE-{dept}-{number}"
+            example: "ISSUE-tech-001"
+
+          title:
+            type: string
+            required: true
+            max_length: 100
+            description: "Clear, concise description of the issue"
+            rule: "State the REAL issue, not a symptom"
+
+          raised_by:
+            type: string
+            required: true
+            description: "Agent ID who identified the issue"
+
+          raised_date:
+            type: string
+            required: true
+            format: "YYYY-MM-DD"
+
+          priority:
+            type: integer
+            required: true
+            enum: [1, 2, 3]
+            description: "1 = highest priority, 3 = lowest"
+
+          status:
+            type: string
+            required: true
+            enum:
+              - open          # Identified, not yet discussed
+              - discussing    # Currently in IDS process
+              - resolved      # Solution agreed and to-do created
+              - escalated     # Sent to higher authority
+              - closed        # Fully resolved and verified
+            default: open
+
+          # IDS fields
+          root_cause:
+            type: string
+            required_when: "status in [discussing, resolved, closed]"
+            description: "The REAL underlying problem (Step 1: Identify)"
+
+          discussion_notes:
+            type: string
+            required: false
+            description: "Key points from discussion (Step 2: Discuss)"
+
+          resolution:
+            type: string
+            required_when: "status in [resolved, closed]"
+            description: "What was decided (Step 3: Solve)"
+
+          to_do:
+            type: object
+            required_when: "status in [resolved, closed]"
+            fields:
+              action:
+                type: string
+                description: "WHO does WHAT by WHEN"
+              owner:
+                type: string
+                description: "Agent ID responsible"
+              deadline:
+                type: string
+                format: "YYYY-MM-DD"
+                rule: "Usually 7 days from resolution"
+              completed:
+                type: boolean
+                default: false
+
+          escalated_to:
+            type: string
+            required_when: "status == escalated"
+            description: "Who the issue was escalated to"
+
+          related_rock:
+            type: string
+            required: false
+            description: "Rock ID if this issue affects a Rock"
+
+          related_kpi:
+            type: string
+            required: false
+            description: "KPI ID if this issue affects a metric"
+
+# ============================================================================
+# SECTION 5: HEALTH SCORE
+# ============================================================================
+health_score:
+  description: "Calculated department health based on Rocks, Metrics, and Issues"
+  required: true
+  fields:
+
+    formula:
+      type: string
+      required: true
+      description: "How the health score is calculated"
+      default: |
+        health_score = (
+          (rocks_score * 0.35) +
+          (metrics_score * 0.40) +
+          (issues_score * 0.25)
+        )
+      components:
+        rocks_score:
+          calculation: "(completed_rocks + on_track_rocks) / total_rocks * 10"
+          weight: 0.35
+          description: "Percentage of Rocks that are on track or completed"
+        metrics_score:
+          calculation: "(green_metrics * 1.0 + yellow_metrics * 0.6) / total_metrics * 10"
+          weight: 0.40
+          description: "Weighted metric health — green=1.0, yellow=0.6, red=0.0"
+        issues_score:
+          calculation: "(1 - (open_critical_issues / max_tolerable_issues)) * 10"
+          weight: 0.25
+          description: "Inverse of unresolved critical issues"
+          max_tolerable_issues: 5
+
+    current_score:
+      type: number
+      required: false
+      min: 0.0
+      max: 10.0
+      description: "Latest calculated health score"
+
+    thresholds:
+      type: object
+      required: true
+      fields:
+        green:
+          type: string
+          value: ">= 7.0"
+          description: "Department is healthy and on track"
+        yellow:
+          type: string
+          value: "5.0 - 6.9"
+          description: "Department has concerns that need attention"
+        red:
+          type: string
+          value: "< 5.0"
+          description: "Department needs immediate intervention"
+
+    current_status:
+      type: string
+      required: false
+      enum: [green, yellow, red]
+
+    trend:
+      type: string
+      required: false
+      enum:
+        - improving     # Score trending upward
+        - stable        # Score roughly the same
+        - declining     # Score trending downward
+      description: "Direction of score over last 4 weeks"
+
+    last_calculated:
+      type: string
+      required: false
+      format: "YYYY-MM-DD"
+
+    history:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          date:
+            type: string
+            format: "YYYY-MM-DD"
+          score:
+            type: number
+          rocks_score:
+            type: number
+          metrics_score:
+            type: number
+          issues_score:
+            type: number
+      description: "Historical health scores for trend analysis"
+      max_items: 52
+
+# ============================================================================
+# SECTION 6: L10 MEETING OUTPUT
+# ============================================================================
+l10_output:
+  description: "Structured output from weekly L10 standup meetings"
+  required: false
+  fields:
+
+    meeting_date:
+      type: string
+      required: true
+      format: "YYYY-MM-DD"
+
+    attendees:
+      type: array
+      required: true
+      items: string
+      description: "Agent IDs present"
+
+    scorecard_review:
+      type: object
+      fields:
+        on_track:
+          type: array
+          items: string
+          description: "KPI IDs that are green"
+        at_risk:
+          type: array
+          items: string
+          description: "KPI IDs that are yellow"
+        off_track:
+          type: array
+          items: string
+          description: "KPI IDs that are red — drop to Issues"
+
+    rocks_review:
+      type: object
+      fields:
+        on_track:
+          type: array
+          items: string
+        off_track:
+          type: array
+          items: string
+          description: "Rock IDs off track — drop to Issues"
+
+    to_dos:
+      type: array
+      items:
+        type: object
+        fields:
+          action:
+            type: string
+          owner:
+            type: string
+          deadline:
+            type: string
+            format: "YYYY-MM-DD"
+          from_issue:
+            type: string
+            required: false
+            description: "Issue ID this to-do came from"
+      description: "Action items from this meeting"
+
+    issues_discussed:
+      type: array
+      items: string
+      description: "Issue IDs that went through IDS"
+
+    new_issues:
+      type: array
+      items: string
+      description: "Issue IDs created during this meeting"
+
+    meeting_rating:
+      type: number
+      min: 1
+      max: 10
+      description: "Team rating of the meeting quality"
+
+# ============================================================================
+# SECTION 7: VALIDATION RULES
+# ============================================================================
+validation:
+  rules:
+    - rule: "rocks.items must have 3-7 items per quarter"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "Each Rock must have exactly one owner"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "metrics.weekly must have 3-15 items"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "metrics.monthly must have 2-10 items"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "Every metric must have a defined data_source"
+      severity: WARN
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "health_score.thresholds must be defined"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "issues with status:resolved must have resolution and to_do"
+      severity: WARN
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "Rock measurable_target must be SMART format"
+      severity: WARN
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "KPI owners must be valid agent IDs from the department"
+      severity: BLOCK
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "Rocks with status:dropped must have a documented reason"
+      severity: WARN
+      gate_ref: "kpi-alignment-checklist.md"
+
+# ============================================================================
+# SECTION 8: SCHEMA METADATA
+# ============================================================================
+schema_meta:
+  version: "1.0.0"
+  created: "2026-02-19"
+  reference: "org/data/eos-framework.md"
+  used_by:
+    - "org/templates/kpi-scorecard-template.md"
+    - "org/checklists/kpi-alignment-checklist.md"
+    - "org/tasks/define-kpis.md"
+  depends_on:
+    - "org/data/eos-framework.md"
+    - "org/data/department-definitions.md"
+    - "org/schemas/department-schema.yaml"

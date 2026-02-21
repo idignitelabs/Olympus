@@ -1,0 +1,221 @@
+workflow:
+  id: org-request-routing
+  name: Organization Request Routing
+  version: "1.0"
+  description: >-
+    Routes incoming user requests to the correct department and agent.
+    Entry point for all organizational requests through @org-master.
+    Handles single-department, multi-department, and unmatched requests.
+  type: generic
+
+  metadata:
+    elicit: true
+    confirmation_required: false
+    task_ref: "org/tasks/route-request.md"
+    task_id: TASK-ORG-001
+
+  execution_modes:
+    - mode: auto
+      description: Automatic routing with no user interaction (high confidence matches)
+      prompts: 0
+    - mode: interactive
+      description: User confirms routing for ambiguous requests
+      prompts: 1-3
+      default: true
+    - mode: verbose
+      description: Full routing trace with explanations
+      prompts: 3-5
+
+  # ========================================================================
+  # PHASES
+  # ========================================================================
+  phases:
+    - phase_1: Parse Request
+    - phase_2: Match Department
+    - phase_3: Route to Agent
+    - phase_4: Deliver & Monitor
+    - phase_5: Fallback & Escalation
+
+  # ========================================================================
+  # SEQUENCE
+  # ========================================================================
+  sequence:
+    # Phase 1 — Parse
+    - step: parse_request
+      id: parse
+      phase: 1
+      agent: org-master
+      action: Extract keywords, intents, and urgency from user request
+      notes: |
+        Tokenize request into keywords.
+        Identify primary intent (create, analyze, fix, plan, review, etc.).
+        Check for explicit agent/department mentions.
+        Detect urgency indicators.
+      output:
+        keywords: "list of matched keywords"
+        intent: "primary user intent"
+        explicit_target: "agent or department if mentioned"
+        urgency: "normal | high"
+
+    # Phase 2 — Match
+    - step: match_department
+      id: match
+      phase: 2
+      agent: org-master
+      action: Score request against all department routing patterns
+      depends_on: [parse]
+      notes: |
+        For each department in department-definitions.md:
+          - Count keyword matches
+          - Score intent matches (weighted 2x)
+          - Calculate confidence score
+
+        Decision logic:
+          - confidence >= 0.6 AND single match → proceed to route
+          - confidence >= 0.6 AND multiple matches → elicit user choice
+          - confidence < 0.6 for all → fallback
+      output:
+        matched_departments: "ranked list with confidence scores"
+        routing_decision: "single | multi | none"
+
+    # Phase 3 — Route
+    - step: route_to_agent
+      id: route
+      phase: 3
+      agent: org-master
+      action: Select target agent within matched department
+      depends_on: [match]
+      notes: |
+        IF department has director (director.required == true):
+          Route to @{dept}-director
+          Director handles specialist selection
+
+        IF no director:
+          Match request against agent roles within department
+          Select best-fit specialist
+          Fallback to department.routing.fallback_agent
+      elicit:
+        condition: "routing_decision == 'multi'"
+        question: "This request matches multiple departments. Which should handle it?"
+        options:
+          - "{primary_dept} (highest confidence)"
+          - "{secondary_dept}"
+          - "Both (cross-department request)"
+          - "Let me clarify"
+      output:
+        target_department: "department ID"
+        target_agent: "agent ID"
+        via_director: "true | false"
+
+    # Phase 4 — Deliver
+    - step: deliver_and_monitor
+      id: deliver
+      phase: 4
+      agent: org-master
+      action: Package request and deliver to target agent
+      depends_on: [route]
+      notes: |
+        Package request with context:
+          - Original request text
+          - Matched keywords and confidence
+          - Routing path (department, agent, via_director)
+          - Urgency level
+
+        Deliver to agent and monitor:
+          - Agent acknowledges receipt
+          - Agent completes or escalates
+          - Report result back to user
+      output:
+        delivery_status: "delivered | failed"
+        agent_response: "result or escalation"
+
+    # Phase 5 — Fallback
+    - step: fallback_and_escalation
+      id: fallback
+      phase: 5
+      agent: org-master
+      action: Handle unmatched or failed routing attempts
+      depends_on: [match, deliver]
+      condition: "routing_decision == 'none' OR delivery_status == 'failed'"
+      notes: |
+        IF no match:
+          Ask user to clarify or manually select department
+          Provide department list with descriptions
+
+        IF delivery failed:
+          Try fallback agent in same department
+          If still fails, escalate to user
+
+        IF agent returns "out of scope":
+          Re-route to next best department match
+          Max 2 re-routing attempts
+
+        IF 3 consecutive failures:
+          HALT and report diagnostics to user
+      elicit:
+        condition: "routing_decision == 'none'"
+        question: "I couldn't match your request to a department. Please select one:"
+        options:
+          - "tech — Technology & Engineering"
+          - "strategy — Product & Strategy"
+          - "sales — Sales & Revenue"
+          - "operations — Project & Process"
+          - "finance — Financial Management"
+          - "people — HR & People"
+      output:
+        resolution: "rerouted | user_selected | halted"
+
+  # ========================================================================
+  # QUALITY GATES
+  # ========================================================================
+  quality_gates:
+    routing_accuracy:
+      description: "Request routed to correct department and agent"
+      measurement: "User satisfaction with routing (implicit)"
+    response_time:
+      description: "Time from request to agent delivery"
+      target: "< 30 seconds for auto mode"
+    escalation_rate:
+      description: "Percentage of requests that fail routing"
+      target: "< 10%"
+
+  # ========================================================================
+  # FLOW DIAGRAM
+  # ========================================================================
+  flow_diagram: |
+    ```mermaid
+    flowchart TD
+        A[User Request] --> B[Parse Request]
+        B --> C[Match Department]
+        C -->|Single Match| D[Route to Agent]
+        C -->|Multiple Matches| E{Elicit User Choice}
+        C -->|No Match| F{Ask User to Clarify}
+        E --> D
+        F -->|User Selects| D
+        F -->|User Clarifies| B
+        D -->|Has Director| G[@dept-director]
+        D -->|No Director| H[@specialist]
+        G --> H
+        H --> I[Execute Task]
+        I -->|Success| J[Report to User]
+        I -->|Out of Scope| K[Re-route]
+        I -->|Failure| L[Escalate]
+        K --> C
+        L -->|Retry < 3| D
+        L -->|Retry >= 3| M[HALT - Report to User]
+    ```
+
+  # ========================================================================
+  # DECISION GUIDANCE
+  # ========================================================================
+  when_to_use:
+    - "Every user request that enters the organizational system"
+    - "Cross-department requests that need routing"
+    - "Ambiguous requests that need department classification"
+
+  when_not_to_use:
+    - "Direct agent activation (@dev, @pm) — bypass routing"
+    - "AIOS-level commands (*help, *exit) — handled by AIOS core"
+    - "Framework operations (template creation, schema validation)"
+
+# Organization Request Routing Workflow v1.0 — Ignite OS

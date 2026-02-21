@@ -1,0 +1,66 @@
+squad:
+  name: design
+  version: "1.0.0"
+  description: "Design squad — brand strategy, DesignOps, pricing, thumbnails, photography, design systems, logos, editing"
+  department: design
+  created: "2026-02-21"
+  author: "@squad-creator"
+
+  agents:
+    - id: design-chief
+      role: "Design Chief & Orchestrator"
+      file: "agents/design-chief.md"
+      status: active
+
+  specialists:
+    - id: marty-neumeier
+      role: "Brand Strategy, Positioning, Zag"
+      tier: 0
+    - id: dave-malouf
+      role: "DesignOps, Scaling, Processes"
+      tier: 0
+    - id: chris-do
+      role: "Pricing, Business, Clients"
+      tier: 1
+    - id: paddy-galloway
+      role: "YouTube, Thumbnails, CTR"
+      tier: 1
+    - id: joe-mcnally
+      role: "Photography, Lighting, Flash"
+      tier: 1
+    - id: brad-frost
+      role: "Design Systems, Tokens, Atomic"
+      tier: 2
+    - id: aaron-draplin
+      role: "Logos, Brand Marks"
+      tier: 2
+    - id: peter-mckinnon
+      role: "Editing, Lightroom, Presets"
+      tier: 2
+
+  structure:
+    agents_dir: "agents/"
+    tasks_dir: "tasks/"
+    data_dir: "data/"
+
+  collaboration:
+    internal:
+      - "marty-neumeier (brand) → aaron-draplin (logo) → brad-frost (design system)"
+      - "joe-mcnally (photography) → peter-mckinnon (editing)"
+      - "paddy-galloway (thumbnails) + peter-mckinnon (editing)"
+    external:
+      - "→ @dev for design system implementation"
+      - "→ story-chief for brand narrative alignment"
+      - "→ copy-chief for brand voice consistency"
+
+  routing_keywords:
+    - "brand"
+    - "design"
+    - "logo"
+    - "design system"
+    - "thumbnail"
+    - "photography"
+    - "pricing"
+    - "DesignOps"
+    - "tokens"
+    - "editing"

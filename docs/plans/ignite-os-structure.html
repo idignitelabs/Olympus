@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ignite OS - Estrutura da Infraestrutura</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0a0f;
+    color: #e0e0e0;
+    padding: 2rem;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #ff6b35, #f7c948);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+  }
+
+  /* Dependency Flow */
+  .flow-section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+  }
+  .flow-section h2 {
+    font-size: 1.2rem;
+    color: #f7c948;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #222;
+    padding-bottom: 0.5rem;
+  }
+  .flow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .flow-box {
+    padding: 0.7rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-align: center;
+    min-width: 160px;
+  }
+  .flow-arrow {
+    font-size: 1.5rem;
+    color: #555;
+  }
+  .p1 { background: #1a2332; border: 2px solid #3b82f6; color: #93c5fd; }
+  .p2 { background: #1a2a1a; border: 2px solid #22c55e; color: #86efac; }
+  .p3 { background: #2a1a2a; border: 2px solid #a855f7; color: #d8b4fe; }
+  .p4 { background: #2a2a1a; border: 2px solid #eab308; color: #fde68a; }
+  .p5 { background: #2a1a1a; border: 2px solid #ef4444; color: #fca5a5; }
+
+  /* File Tree Section */
+  .tree-section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+  }
+  .tree-section h2 {
+    font-size: 1.2rem;
+    color: #f7c948;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #222;
+    padding-bottom: 0.5rem;
+  }
+  .tree-container {
+    background: #111118;
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    border: 1px solid #222;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .tree-container .folder { color: #f7c948; font-weight: 600; }
+  .tree-container .file { color: #93c5fd; }
+  .tree-container .branch { color: #555; }
+  .tree-container .comment { color: #666; font-style: italic; }
+  .tree-container .part-tag {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .tag-p1 { background: #1a2332; color: #93c5fd; border: 1px solid #3b82f6; }
+  .tag-p2 { background: #1a2a1a; color: #86efac; border: 1px solid #22c55e; }
+  .tag-p3 { background: #2a1a2a; color: #d8b4fe; border: 1px solid #a855f7; }
+  .tag-p4 { background: #2a2a1a; color: #fde68a; border: 1px solid #eab308; }
+  .tag-p5 { background: #2a1a1a; color: #fca5a5; border: 1px solid #ef4444; }
+
+  /* Parts Grid */
+  .parts-grid {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.2rem;
+  }
+  .part-card {
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    border: 1px solid #333;
+  }
+  .part-card h3 {
+    font-size: 1rem;
+    margin-bottom: 0.3rem;
+  }
+  .part-card .desc {
+    font-size: 0.8rem;
+    color: #999;
+    margin-bottom: 0.8rem;
+  }
+  .part-card ul {
+    list-style: none;
+    padding: 0;
+  }
+  .part-card li {
+    font-size: 0.8rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .part-card li:last-child { border-bottom: none; }
+  .part-card .icon { font-size: 0.9rem; }
+
+  .card-p1 { background: linear-gradient(135deg, #0d1b2a, #1a2332); border-color: #3b82f6; }
+  .card-p1 h3 { color: #93c5fd; }
+  .card-p1 li { color: #7db4e6; }
+
+  .card-p2 { background: linear-gradient(135deg, #0d1f0d, #1a2a1a); border-color: #22c55e; }
+  .card-p2 h3 { color: #86efac; }
+  .card-p2 li { color: #6ddb8d; }
+
+  .card-p3 { background: linear-gradient(135deg, #1a0d2a, #2a1a2a); border-color: #a855f7; }
+  .card-p3 h3 { color: #d8b4fe; }
+  .card-p3 li { color: #c49df0; }
+
+  .card-p4 { background: linear-gradient(135deg, #1f1a0d, #2a2a1a); border-color: #eab308; }
+  .card-p4 h3 { color: #fde68a; }
+  .card-p4 li { color: #e6d06d; }
+
+  .card-p5 { background: linear-gradient(135deg, #1f0d0d, #2a1a1a); border-color: #ef4444; }
+  .card-p5 h3 { color: #fca5a5; }
+  .card-p5 li { color: #e68d8d; }
+
+  /* Departments */
+  .dept-section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+  }
+  .dept-section h2 {
+    font-size: 1.2rem;
+    color: #f7c948;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #222;
+    padding-bottom: 0.5rem;
+  }
+  .dept-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+  }
+  .dept-card {
+    background: #111118;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .dept-card:hover {
+    transform: translateY(-3px);
+    border-color: #ff6b35;
+  }
+  .dept-card .dept-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .dept-card .dept-name { font-weight: 700; font-size: 0.95rem; color: #fff; }
+  .dept-card .dept-order { font-size: 0.7rem; color: #666; margin-top: 0.3rem; }
+
+  /* Stats */
+  .stats-row {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: #111118;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    text-align: center;
+    min-width: 120px;
+  }
+  .stat-box .num {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #ff6b35, #f7c948);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-box .label { font-size: 0.75rem; color: #888; margin-top: 0.2rem; }
+
+  /* Tier System */
+  .tier-section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+  }
+  .tier-section h2 {
+    font-size: 1.2rem;
+    color: #f7c948;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #222;
+    padding-bottom: 0.5rem;
+  }
+  .tier-pyramid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .tier-level {
+    padding: 0.8rem 2rem;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .tier-1 { background: #2a1a0a; border: 2px solid #ff6b35; color: #ffb088; width: 220px; }
+  .tier-2 { background: #1a1a2a; border: 2px solid #818cf8; color: #c7d2fe; width: 340px; }
+  .tier-3 { background: #0a1a1a; border: 2px solid #2dd4bf; color: #99f6e4; width: 500px; }
+  .tier-arrow { color: #555; font-size: 1.2rem; }
+
+  footer {
+    text-align: center;
+    color: #444;
+    font-size: 0.75rem;
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid #1a1a1a;
+  }
+</style>
+</head>
+<body>
+
+<h1>Ignite OS Infrastructure</h1>
+<p class="subtitle">Organizational Agent System &mdash; .aios-core/org/ module</p>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-box"><div class="num">25</div><div class="label">Total Files</div></div>
+  <div class="stat-box"><div class="num">5</div><div class="label">Parts</div></div>
+  <div class="stat-box"><div class="num">6</div><div class="label">Departments</div></div>
+  <div class="stat-box"><div class="num">3</div><div class="label">Tier Levels</div></div>
+</div>
+
+<!-- Dependency Flow -->
+<div class="flow-section">
+  <h2>Dependency Flow</h2>
+  <div class="flow-row">
+    <div class="flow-box p1">Part 1<br>Foundation</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box p2">Part 2<br>Schemas</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box p3">Part 3<br>Templates</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box p4">Part 4<br>Quality Gates</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box p5">Part 5<br>Tasks &amp; Workflows</div>
+  </div>
+</div>
+
+<!-- Tier System -->
+<div class="tier-section">
+  <h2>Agent Tier Hierarchy</h2>
+  <div class="tier-pyramid">
+    <div class="tier-level tier-1">Tier 1 &mdash; Master</div>
+    <div class="tier-arrow">&darr;</div>
+    <div class="tier-level tier-2">Tier 2 &mdash; Orchestrator (per department)</div>
+    <div class="tier-arrow">&darr;</div>
+    <div class="tier-level tier-3">Tier 3 &mdash; Specialist (domain agents)</div>
+  </div>
+</div>
+
+<!-- Parts Detail -->
+<div class="flow-section"><h2>Parts Detail &mdash; 25 Files</h2></div>
+<div class="parts-grid">
+
+  <!-- Part 1 -->
+  <div class="part-card card-p1">
+    <h3>Part 1 &mdash; Foundation</h3>
+    <div class="desc">Governance + Data &bull; 6 files</div>
+    <ul>
+      <li><span class="icon">&#128220;</span> README.md</li>
+      <li><span class="icon">&#9878;</span> org-constitution.md</li>
+      <li><span class="icon">&#128202;</span> data/eos-framework.md</li>
+      <li><span class="icon">&#127970;</span> data/department-definitions.md</li>
+      <li><span class="icon">&#128200;</span> data/org-tier-system.md</li>
+      <li><span class="icon">&#128172;</span> data/communication-protocols.md</li>
+    </ul>
+  </div>
+
+  <!-- Part 2 -->
+  <div class="part-card card-p2">
+    <h3>Part 2 &mdash; Schemas</h3>
+    <div class="desc">Quality Contracts &bull; 3 files</div>
+    <ul>
+      <li><span class="icon">&#128221;</span> schemas/org-agent-schema.yaml</li>
+      <li><span class="icon">&#128221;</span> schemas/department-schema.yaml</li>
+      <li><span class="icon">&#128221;</span> schemas/kpi-scorecard-schema.yaml</li>
+    </ul>
+  </div>
+
+  <!-- Part 3 -->
+  <div class="part-card card-p3">
+    <h3>Part 3 &mdash; Templates</h3>
+    <div class="desc">Creation Models &bull; 5 files</div>
+    <ul>
+      <li><span class="icon">&#128196;</span> templates/org-agent-template.md</li>
+      <li><span class="icon">&#128196;</span> templates/department-orchestrator-template.md</li>
+      <li><span class="icon">&#128196;</span> templates/kpi-scorecard-template.md</li>
+      <li><span class="icon">&#128196;</span> templates/task-workflow-template.md</li>
+      <li><span class="icon">&#128196;</span> templates/process-sop-template.md</li>
+    </ul>
+  </div>
+
+  <!-- Part 4 -->
+  <div class="part-card card-p4">
+    <h3>Part 4 &mdash; Quality Gates</h3>
+    <div class="desc">Checklists &bull; 3 files</div>
+    <ul>
+      <li><span class="icon">&#9989;</span> checklists/org-agent-quality-gate.md</li>
+      <li><span class="icon">&#9989;</span> checklists/department-readiness-checklist.md</li>
+      <li><span class="icon">&#9989;</span> checklists/kpi-alignment-checklist.md</li>
+    </ul>
+  </div>
+
+  <!-- Part 5 -->
+  <div class="part-card card-p5">
+    <h3>Part 5 &mdash; Tasks &amp; Workflows</h3>
+    <div class="desc">Execution &bull; 8 files</div>
+    <ul>
+      <li><span class="icon">&#9881;</span> tasks/create-org-agent.md</li>
+      <li><span class="icon">&#9881;</span> tasks/create-department.md</li>
+      <li><span class="icon">&#9881;</span> tasks/define-kpis.md</li>
+      <li><span class="icon">&#9881;</span> tasks/route-request.md</li>
+      <li><span class="icon">&#128260;</span> workflows/department-creation-workflow.yaml</li>
+      <li><span class="icon">&#128260;</span> workflows/org-request-routing.yaml</li>
+      <li><span class="icon">&#128260;</span> workflows/escalation-workflow.yaml</li>
+      <li><span class="icon">&#9881;</span> org-config.yaml</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- File Tree -->
+<div class="tree-section">
+  <h2>Complete File Tree</h2>
+  <div class="tree-container">
+<span class="folder">.aios-core/org/</span><br>
+<span class="branch">├── </span><span class="file">README.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">├── </span><span class="file">org-config.yaml</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">├── </span><span class="file">org-constitution.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">schemas/</span><br>
+<span class="branch">│   ├── </span><span class="file">org-agent-schema.yaml</span> <span class="part-tag tag-p2">P2</span><br>
+<span class="branch">│   ├── </span><span class="file">department-schema.yaml</span> <span class="part-tag tag-p2">P2</span><br>
+<span class="branch">│   └── </span><span class="file">kpi-scorecard-schema.yaml</span> <span class="part-tag tag-p2">P2</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">templates/</span><br>
+<span class="branch">│   ├── </span><span class="file">org-agent-template.md</span> <span class="part-tag tag-p3">P3</span><br>
+<span class="branch">│   ├── </span><span class="file">department-orchestrator-template.md</span> <span class="part-tag tag-p3">P3</span><br>
+<span class="branch">│   ├── </span><span class="file">kpi-scorecard-template.md</span> <span class="part-tag tag-p3">P3</span><br>
+<span class="branch">│   ├── </span><span class="file">task-workflow-template.md</span> <span class="part-tag tag-p3">P3</span><br>
+<span class="branch">│   └── </span><span class="file">process-sop-template.md</span> <span class="part-tag tag-p3">P3</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">checklists/</span><br>
+<span class="branch">│   ├── </span><span class="file">org-agent-quality-gate.md</span> <span class="part-tag tag-p4">P4</span><br>
+<span class="branch">│   ├── </span><span class="file">department-readiness-checklist.md</span> <span class="part-tag tag-p4">P4</span><br>
+<span class="branch">│   └── </span><span class="file">kpi-alignment-checklist.md</span> <span class="part-tag tag-p4">P4</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">tasks/</span><br>
+<span class="branch">│   ├── </span><span class="file">create-org-agent.md</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│   ├── </span><span class="file">create-department.md</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│   ├── </span><span class="file">define-kpis.md</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│   └── </span><span class="file">route-request.md</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">data/</span><br>
+<span class="branch">│   ├── </span><span class="file">department-definitions.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">│   ├── </span><span class="file">communication-protocols.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">│   ├── </span><span class="file">eos-framework.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">│   └── </span><span class="file">org-tier-system.md</span> <span class="part-tag tag-p1">P1</span><br>
+<span class="branch">│</span><br>
+<span class="branch">├── </span><span class="folder">workflows/</span><br>
+<span class="branch">│   ├── </span><span class="file">department-creation-workflow.yaml</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│   ├── </span><span class="file">org-request-routing.yaml</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│   └── </span><span class="file">escalation-workflow.yaml</span> <span class="part-tag tag-p5">P5</span><br>
+<span class="branch">│</span><br>
+<span class="branch">└── </span><span class="folder">departments/</span> <span class="comment">  &larr; created after infra</span><br>
+<span class="branch">    ├── </span><span class="folder">tech/</span> <span class="comment">#1 pilot</span><br>
+<span class="branch">    ├── </span><span class="folder">strategy/</span> <span class="comment">#2</span><br>
+<span class="branch">    ├── </span><span class="folder">sales/</span> <span class="comment">#3 first 100% new</span><br>
+<span class="branch">    ├── </span><span class="folder">operations/</span> <span class="comment">#4</span><br>
+<span class="branch">    ├── </span><span class="folder">finance/</span> <span class="comment">#5</span><br>
+<span class="branch">    └── </span><span class="folder">people/</span> <span class="comment">#6</span><br>
+  </div>
+</div>
+
+<!-- Departments -->
+<div class="dept-section">
+  <h2>Departments (Creation Order)</h2>
+  <div class="dept-grid">
+    <div class="dept-card">
+      <div class="dept-icon">&#128187;</div>
+      <div class="dept-name">tech</div>
+      <div class="dept-order">#1 &mdash; pilot</div>
+    </div>
+    <div class="dept-card">
+      <div class="dept-icon">&#127919;</div>
+      <div class="dept-name">strategy</div>
+      <div class="dept-order">#2 &mdash; po/pm/analyst</div>
+    </div>
+    <div class="dept-card">
+      <div class="dept-icon">&#128176;</div>
+      <div class="dept-name">sales</div>
+      <div class="dept-order">#3 &mdash; first 100% new</div>
+    </div>
+    <div class="dept-card">
+      <div class="dept-icon">&#9881;</div>
+      <div class="dept-name">operations</div>
+      <div class="dept-order">#4 &mdash; sm/qa + projects</div>
+    </div>
+    <div class="dept-card">
+      <div class="dept-icon">&#128181;</div>
+      <div class="dept-name">finance</div>
+      <div class="dept-order">#5 &mdash; all new</div>
+    </div>
+    <div class="dept-card">
+      <div class="dept-icon">&#129309;</div>
+      <div class="dept-name">people</div>
+      <div class="dept-order">#6 &mdash; all new</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Ignite OS &mdash; Organizational Agent Infrastructure &bull; AIOS v4.2.13 &bull; EOS + Holacracy + Two-Pizza Teams
+</footer>
+
+</body>
+</html>

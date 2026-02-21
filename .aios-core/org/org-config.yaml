@@ -1,0 +1,222 @@
+# Ignite OS — Organization Configuration
+# Purpose: Global configuration for the organizational module
+# Version: 1.0.0
+# Created: 2026-02-19
+# Used By: All org tasks, workflows, and agents
+
+---
+
+# ============================================================================
+# ORGANIZATION META
+# ============================================================================
+organization:
+  name: "Ignite OS"
+  type: "AI-Orchestrated Business Organization"
+  framework: "EOS (Entrepreneurial Operating System)"
+  version: "1.0.0"
+  created: "2026-02-19"
+  status: bootstrapping  # planning → bootstrapping → operational → scaling
+
+# ============================================================================
+# PATHS
+# ============================================================================
+paths:
+  org_root: ".aios-core/org"
+  data: ".aios-core/org/data"
+  schemas: ".aios-core/org/schemas"
+  templates: ".aios-core/org/templates"
+  checklists: ".aios-core/org/checklists"
+  tasks: ".aios-core/org/tasks"
+  workflows: ".aios-core/org/workflows"
+  departments: ".aios-core/org/departments"
+  dev_agents: ".aios-core/development/agents"
+  squad_agents: ".aios-core/development/agents/squads"
+
+# ============================================================================
+# DEPARTMENT REGISTRY
+# ============================================================================
+departments:
+  source: "org/data/department-definitions.md"
+  count: 6
+  registry:
+    - id: tech
+      name: Technology
+      status: bootstrapping
+      has_director: true
+      agent_count: 10  # 6 existing + 4 squad
+    - id: strategy
+      name: Strategy
+      status: bootstrapping
+      has_director: false
+      agent_count: 5  # 3 existing + 2 squad
+    - id: sales
+      name: Sales
+      status: bootstrapping
+      has_director: true
+      agent_count: 5  # 3 squad (CREATED) + 2 new (planned)
+    - id: operations
+      name: Operations
+      status: bootstrapping
+      has_director: false
+      agent_count: 4  # 2 existing + 1 squad + 1 new (planned)
+    - id: finance
+      name: Finance
+      status: planning
+      has_director: true
+      agent_count: 3  # 3 new (planned)
+    - id: people
+      name: People
+      status: planning
+      has_director: true
+      agent_count: 4  # 1 squad + 3 new (planned)
+
+# ============================================================================
+# TIER SYSTEM
+# ============================================================================
+tier_system:
+  source: "org/data/org-tier-system.md"
+  tiers:
+    - tier: 1
+      name: Master
+      agent: org-master
+      count: 1
+    - tier: 2
+      name: Director
+      pattern: "{dept}-director"
+      count: 4  # tech, sales, finance, people
+      status: planned
+    - tier: 3
+      name: Specialist
+      sources: [existing, squad, local]
+      count: 30  # 10 existing + 11 squad + ~9 new
+
+# ============================================================================
+# ROUTING CONFIG
+# ============================================================================
+routing:
+  workflow: "org/workflows/org-request-routing.yaml"
+  task: "org/tasks/route-request.md"
+  entry_point: "@org-master"
+  fallback: "ask_user"
+  max_retries: 2
+  confidence_threshold: 0.6
+  multi_department_strategy: "primary_with_notify"
+
+# ============================================================================
+# QUALITY GATES
+# ============================================================================
+quality_gates:
+  agent_quality:
+    checklist: "org/checklists/org-agent-quality-gate.md"
+    min_score: 7.0
+    max_score: 10.0
+    levels: 10  # L0-L9
+  department_readiness:
+    checklist: "org/checklists/department-readiness-checklist.md"
+    sections: 8
+  kpi_alignment:
+    checklist: "org/checklists/kpi-alignment-checklist.md"
+    min_rocks: 3
+    max_rocks: 7
+
+# ============================================================================
+# EOS CONFIGURATION
+# ============================================================================
+eos:
+  source: "org/data/eos-framework.md"
+  cadence:
+    weekly: "L10 standup (scorecard + issues)"
+    quarterly: "Rock review + planning"
+    annual: "Vision/Traction review"
+  scorecard:
+    schema: "org/schemas/kpi-scorecard-schema.yaml"
+    template: "org/templates/kpi-scorecard-template.md"
+
+# ============================================================================
+# COMMUNICATION TIMEFRAMES
+# ============================================================================
+communication:
+  source: "org/data/communication-protocols.md"
+  escalation:
+    max_depth: 4  # specialist → director → org-master → user
+    timeout_per_level: "1 interaction cycle"
+  handoff:
+    format: "structured (artifact + context + next_action)"
+    validation: true
+
+# ============================================================================
+# AGENT SOURCES
+# ============================================================================
+agent_sources:
+  existing:
+    count: 10
+    location: ".aios-core/development/agents/"
+    ids: [dev, architect, data-engineer, devops, qa, ux-design-expert, pm, po, analyst, sm]
+  squad:
+    count: 11
+    locations:
+      sales-squad: "squads/sales-squad/agents/"  # CREATED: copy-chief, story-chief, traffic-masters
+      other: ".aios-core/development/agents/squads/"  # PLANNED: cyber-chief, db-sage, design-system, tools-orchestrator, data-chief, design-chief, sop-extractor, legal-chief
+    ids: [cyber-chief, db-sage, design-system, tools-orchestrator, data-chief, design-chief, copy-chief, story-chief, traffic-masters, sop-extractor, legal-chief]
+  meta:
+    count: 3
+    ids: [oalanicolas, pedro-valerio, squad-creator]
+    note: "Outside departments — org-level or personal brand agents"
+  new:
+    count: "~9 specialists + 4 directors"
+    location: ".aios-core/org/departments/{dept}/agents/"
+    creation_task: "org/tasks/create-org-agent.md"
+
+# ============================================================================
+# CONSTITUTION REFERENCE
+# ============================================================================
+constitution:
+  source: "org/org-constitution.md"
+  principles:
+    - "I. Clear Ownership (no overlapping scope)"
+    - "II. Minimal Hierarchy (directors only when needed)"
+    - "III. Agent Integrity (never modify source agent files)"
+    - "IV. Data-Driven (KPIs, scorecards, health scores)"
+    - "V. Explicit Collaboration (defined handoffs)"
+
+# ============================================================================
+# TASK REGISTRY
+# ============================================================================
+tasks:
+  - id: TASK-ORG-001
+    name: "Route Request"
+    file: "org/tasks/route-request.md"
+    owner: "@org-master"
+  - id: TASK-ORG-002
+    name: "Define KPIs"
+    file: "org/tasks/define-kpis.md"
+    owner: "@org-master"
+  - id: TASK-ORG-003
+    name: "Create Org Agent"
+    file: "org/tasks/create-org-agent.md"
+    owner: "@squad-creator / @org-master"
+  - id: TASK-ORG-004
+    name: "Create Department"
+    file: "org/tasks/create-department.md"
+    owner: "@org-master"
+
+# ============================================================================
+# WORKFLOW REGISTRY
+# ============================================================================
+workflows:
+  - id: WF-ORG-001
+    name: "Request Routing"
+    file: "org/workflows/org-request-routing.yaml"
+    trigger: "User request to @org-master"
+  - id: WF-ORG-002
+    name: "Escalation"
+    file: "org/workflows/escalation-workflow.yaml"
+    trigger: "Unresolved issue or failure"
+  - id: WF-ORG-003
+    name: "Department Creation"
+    file: "org/workflows/department-creation-workflow.yaml"
+    trigger: "New department needed"
+
+---
+
+# Ignite OS Organization Config v1.0.0

@@ -1,0 +1,107 @@
+{
+  "_description": "Project gotchas - known issues, caveats, and context that agents should be aware of",
+  "_version": "1.0.0",
+  "_updated": "2026-02-21",
+  "gotchas": [
+    {
+      "id": "GOTCHA-001",
+      "category": "Security",
+      "tags": ["Security", "Authentication", "AppSec"],
+      "severity": "high",
+      "title": "Supabase RLS policies must be verified on every new table",
+      "description": "Every new table in Supabase must have Row Level Security enabled and tested. Missing RLS = public data exposure.",
+      "agent_relevant": ["cyber-chief", "dev", "architect"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-002",
+      "category": "Analytics",
+      "tags": ["Analytics", "Metrics", "Growth"],
+      "severity": "medium",
+      "title": "No analytics tracking implemented yet",
+      "description": "The project currently has no analytics or event tracking. Any data-driven decisions need manual data collection until tracking is implemented.",
+      "agent_relevant": ["data-chief", "analyst", "dev"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-003",
+      "category": "Design",
+      "tags": ["Design", "Brand", "UI"],
+      "severity": "low",
+      "title": "Design system not yet formalized",
+      "description": "UI components follow Tailwind patterns but there is no formal design system or token library. Component consistency depends on developer discipline.",
+      "agent_relevant": ["design-chief", "dev", "ux-design-expert"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-004",
+      "category": "Legal",
+      "tags": ["Legal", "Compliance", "LGPD"],
+      "severity": "high",
+      "title": "LGPD compliance not yet assessed",
+      "description": "No formal LGPD assessment has been done. Personal data handling, consent flows, and privacy policies need review before production launch.",
+      "agent_relevant": ["legal-chief", "dev", "pm"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-005",
+      "category": "Marketing",
+      "tags": ["Copywriting", "Sales", "Marketing"],
+      "severity": "low",
+      "title": "Brand voice not yet defined",
+      "description": "No formal brand voice guidelines exist. Copy should be consistent but there is no reference document yet.",
+      "agent_relevant": ["copy-chief", "story-chief", "design-chief"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-006",
+      "category": "Marketing",
+      "tags": ["Ads", "Meta", "Google", "ROAS", "CAC"],
+      "severity": "medium",
+      "title": "No paid traffic campaigns running",
+      "description": "No ad campaigns are currently active. Traffic strategy needs to be defined from scratch including pixel setup, audience definition, and budget allocation.",
+      "agent_relevant": ["traffic-masters", "dev", "analyst"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-007",
+      "category": "Security",
+      "tags": ["Security", "Vulnerability", "AppSec"],
+      "severity": "medium",
+      "title": "No security audit performed",
+      "description": "The application has not undergone any security audit or penetration test. OWASP Top 10 assessment is pending.",
+      "agent_relevant": ["cyber-chief", "dev", "devops"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-008",
+      "category": "Legal",
+      "tags": ["Contract", "Tax", "Corporate"],
+      "severity": "medium",
+      "title": "Corporate structure not optimized",
+      "description": "Tax regime and corporate structure have not been reviewed for optimization. May be relevant for investor readiness.",
+      "agent_relevant": ["legal-chief", "pm"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-009",
+      "category": "Data",
+      "tags": ["CLV", "Churn", "Growth"],
+      "severity": "medium",
+      "title": "No customer value metrics defined",
+      "description": "CLV, churn rate, and health score are not yet calculated. Customer segmentation is based on intuition, not data.",
+      "agent_relevant": ["data-chief", "analyst", "pm"],
+      "created": "2026-02-21"
+    },
+    {
+      "id": "GOTCHA-010",
+      "category": "Launch",
+      "tags": ["Marketing", "Launch", "Storytelling"],
+      "severity": "low",
+      "title": "No launch strategy defined",
+      "description": "Product launch strategy (PLF, seed launch, etc.) has not been planned. Story narrative and copy assets need creation.",
+      "agent_relevant": ["copy-chief", "story-chief", "traffic-masters"],
+      "created": "2026-02-21"
+    }
+  ]
+}

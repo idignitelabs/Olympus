@@ -1,0 +1,592 @@
+# Department Schema
+# Purpose: Define the structure every department configuration MUST follow
+# Used By: department-readiness-checklist.md, create-department.md, department-creation-workflow.yaml
+# Version: 1.0.0
+
+---
+
+# ============================================================================
+# SECTION 1: DEPARTMENT META
+# ============================================================================
+department_meta:
+  description: "Core department identification and purpose"
+  required: true
+  fields:
+
+    id:
+      type: string
+      required: true
+      pattern: "^[a-z][a-z0-9-]*$"
+      description: "Unique department identifier"
+      enum:
+        - tech
+        - strategy
+        - sales
+        - operations
+        - finance
+        - people
+      validation: "Must match an ID in department-definitions.md"
+
+    name:
+      type: string
+      required: true
+      description: "Human-readable department name"
+      examples:
+        - "Technology"
+        - "Strategy"
+        - "Sales"
+        - "Operations"
+        - "Finance"
+        - "People"
+
+    mission:
+      type: string
+      required: true
+      description: "Why this department exists — one sentence"
+      max_length: 200
+      example: "Build, maintain, and evolve the technical systems that power the business"
+
+    vision:
+      type: string
+      required: true
+      description: "Aspirational state for this department"
+      max_length: 200
+      example: "World-class engineering with AI-assisted development workflows"
+
+    status:
+      type: string
+      required: true
+      description: "Current operational status of the department"
+      enum:
+        - planning       # Department defined but not yet operational
+        - bootstrapping  # Setting up agents and workflows
+        - operational    # Fully functional with agents, KPIs, and workflows
+        - scaling        # Adding agents or expanding scope
+      default: planning
+
+    created_date:
+      type: string
+      required: true
+      format: "YYYY-MM-DD"
+
+    last_updated:
+      type: string
+      required: true
+      format: "YYYY-MM-DD"
+
+# ============================================================================
+# SECTION 2: SCOPE
+# ============================================================================
+scope:
+  description: "What this department owns, collaborates on, and does NOT own"
+  required: true
+  fields:
+
+    owns:
+      type: array
+      required: true
+      min_items: 3
+      items: string
+      description: "Business processes this department is solely responsible for"
+      validation: "No overlap with other departments' 'owns' lists"
+
+    collaborates:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          process:
+            type: string
+            description: "The collaborative process"
+          with:
+            type: string
+            description: "Department ID of the collaborator"
+      description: "Processes shared with other departments"
+      example:
+        - process: "Technical feasibility assessment"
+          with: "strategy"
+
+    does_not_own:
+      type: array
+      required: true
+      min_items: 1
+      items:
+        type: object
+        fields:
+          process:
+            type: string
+            description: "Process this department does NOT own"
+          owner:
+            type: string
+            description: "Department ID that owns it"
+      description: "Explicit boundaries — what belongs elsewhere"
+      example:
+        - process: "Product roadmap and prioritization"
+          owner: "strategy"
+
+# ============================================================================
+# SECTION 3: AGENTS
+# ============================================================================
+agents:
+  description: "Agent roster for this department"
+  required: true
+  fields:
+
+    existing:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            required: true
+            description: "AIOS agent ID"
+            pattern: "^[a-z][a-z0-9-]*$"
+          role:
+            type: string
+            required: true
+            description: "Brief description of what this agent does in this department"
+          source:
+            type: string
+            required: true
+            const: "external"
+            description: "Always 'external' for existing AIOS agents"
+          location:
+            type: string
+            required: true
+            format: ".aios-core/development/agents/{id}.md"
+            description: "Path to the agent definition file"
+          shared_with:
+            type: array
+            required: false
+            items: string
+            description: "Other departments this agent collaborates with"
+      description: "Existing AIOS agents reused in this department"
+      rules:
+        - "MUST NOT modify files in .aios-core/development/agents/"
+        - "Org metadata for external agents lives in department config, not agent file"
+
+    squad:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            required: true
+            description: "Squad agent ID"
+            pattern: "^[a-z][a-z0-9-]*$"
+          role:
+            type: string
+            required: true
+            description: "Brief description of what this squad agent does"
+          source:
+            type: string
+            required: true
+            const: "external"
+            description: "Always 'external' — squad agents are pre-built"
+          origin:
+            type: string
+            required: true
+            description: "Path to the squad agent definition file"
+            format: ".aios-core/development/agents/squads/{squad-name}/{id}.md"
+          status:
+            type: string
+            required: true
+            enum: [planned, active]
+            default: planned
+            description: "Whether the squad agent is active in the department"
+      description: "External squad agents integrated into this department"
+      rules:
+        - "MUST NOT modify squad agent files"
+        - "Org metadata for squad agents lives in department config, not agent file"
+
+    new:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            required: true
+            description: "New agent ID"
+            pattern: "^[a-z][a-z0-9-]*$"
+          role:
+            type: string
+            required: true
+            description: "Brief description of what this agent does"
+          source:
+            type: string
+            required: true
+            const: "local"
+            description: "Always 'local' for new org agents"
+          location:
+            type: string
+            required: true
+            format: "org/departments/{dept}/agents/{id}.md"
+            description: "Path to the agent definition file"
+          priority:
+            type: string
+            required: true
+            enum: [high, medium, low]
+            description: "Creation priority — high first"
+          status:
+            type: string
+            required: true
+            enum: [planned, creating, ready, active]
+            default: planned
+          quality_score:
+            type: number
+            required: false
+            description: "Score from org-agent-quality-gate.md (0.0-10.0)"
+            min: 0.0
+            max: 10.0
+            threshold: 7.0
+      description: "New agents created specifically for this department"
+      rules:
+        - "Created via org/tasks/create-org-agent.md"
+        - "Must pass org-agent-quality-gate.md with score >= 7.0"
+
+    director:
+      type: object
+      required: false
+      description: "Department director (Tier 2 orchestrator) — OPTIONAL"
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: "^[a-z]+-director$"
+          description: "Director agent ID"
+          example: "sales-director"
+        required:
+          type: boolean
+          required: true
+          description: "Whether a director is needed for this department"
+        reason:
+          type: string
+          required_when: "required == true"
+          description: "Why a director is needed"
+        status:
+          type: string
+          required: false
+          enum: [not_needed, planned, creating, ready, active]
+          default: not_needed
+        quality_score:
+          type: number
+          required: false
+          description: "Score from org-agent-quality-gate.md"
+      rules:
+        - "Required ONLY when department has 3+ agents AND multi-step workflows"
+        - "If required == false, @org-master routes directly to specialists"
+        - "Director creation follows department-orchestrator-template.md"
+      creation_criteria:
+        all_required:
+          - "Department has 3+ active agents"
+          - "Department has multi-step workflows requiring coordination"
+          - "At least 1 documented use case where direct routing fails"
+
+    total_count:
+      type: integer
+      required: true
+      description: "Total number of agents (existing + squad + new + director if exists)"
+      computed: "len(existing) + len(squad) + len(new) + (1 if director.required else 0)"
+
+# ============================================================================
+# SECTION 4: ROUTING
+# ============================================================================
+routing:
+  description: "How requests are routed to this department and within it"
+  required: true
+  fields:
+
+    keywords:
+      type: array
+      required: true
+      min_items: 5
+      items: string
+      description: "Keywords that trigger routing to this department"
+      validation: "Should not significantly overlap with other departments"
+      example:
+        - "code"
+        - "develop"
+        - "build"
+        - "implement"
+        - "debug"
+
+    intents:
+      type: array
+      required: true
+      min_items: 3
+      items: string
+      description: "Higher-level intents that map to this department"
+      example:
+        - "Create or modify code"
+        - "Design system architecture"
+        - "Run tests or validate quality"
+
+    internal_routing:
+      type: object
+      required: false
+      description: "How requests are routed WITHIN the department"
+      fields:
+        mode:
+          type: string
+          required: true
+          enum:
+            - direct        # @org-master routes directly to specialist (no director)
+            - orchestrated  # Director routes to specialists
+          description: "Routing mode depends on whether director exists"
+        rules:
+          type: array
+          required: false
+          items:
+            type: object
+            fields:
+              pattern:
+                type: string
+                description: "Keyword or intent pattern"
+              routes_to:
+                type: string
+                description: "Agent ID"
+              priority:
+                type: integer
+          description: "Internal routing rules (used by director or org-master)"
+        fallback_agent:
+          type: string
+          required: true
+          description: "Default agent when no pattern matches"
+
+# ============================================================================
+# SECTION 5: KPI SCORECARD REFERENCE
+# ============================================================================
+scorecard:
+  description: "Reference to the department's KPI scorecard"
+  required: true
+  fields:
+
+    file:
+      type: string
+      required: true
+      format: "org/departments/{dept}/scorecard.md"
+      description: "Path to the scorecard file"
+
+    rocks_count:
+      type: integer
+      required: true
+      min: 3
+      max: 7
+      description: "Number of quarterly Rocks"
+
+    weekly_metrics_count:
+      type: integer
+      required: true
+      min: 3
+      max: 15
+      description: "Number of weekly KPI metrics"
+
+    monthly_metrics_count:
+      type: integer
+      required: true
+      min: 2
+      max: 10
+      description: "Number of monthly KPI metrics"
+
+    health_score:
+      type: number
+      required: false
+      min: 0.0
+      max: 10.0
+      description: "Current department health score"
+      thresholds:
+        green: ">= 7.0"
+        yellow: "5.0 - 6.9"
+        red: "< 5.0"
+
+    last_review:
+      type: string
+      required: false
+      format: "YYYY-MM-DD"
+      description: "Date of last scorecard review"
+
+# ============================================================================
+# SECTION 6: PROCESSES
+# ============================================================================
+processes:
+  description: "Core business processes owned by this department"
+  required: false
+  fields:
+
+    sops:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+            format: "PROC-{dept}-{number}"
+          name:
+            type: string
+          file:
+            type: string
+            format: "org/departments/{dept}/processes/{name}.md"
+          status:
+            type: string
+            enum: [draft, active, deprecated]
+      description: "Standard Operating Procedures for this department"
+
+    workflows:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          id:
+            type: string
+          name:
+            type: string
+          file:
+            type: string
+          trigger:
+            type: string
+          agents_involved:
+            type: array
+            items: string
+      description: "Multi-step workflows this department runs"
+
+# ============================================================================
+# SECTION 7: COLLABORATION
+# ============================================================================
+collaboration:
+  description: "Cross-department interaction patterns"
+  required: true
+  fields:
+
+    inbound_handoffs:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          from_department:
+            type: string
+          from_agent:
+            type: string
+          artifact:
+            type: string
+            description: "What is received"
+          receiving_agent:
+            type: string
+            description: "Which agent in this department receives it"
+      description: "Handoffs this department receives from others"
+
+    outbound_handoffs:
+      type: array
+      required: false
+      items:
+        type: object
+        fields:
+          to_department:
+            type: string
+          to_agent:
+            type: string
+          artifact:
+            type: string
+            description: "What is sent"
+          sending_agent:
+            type: string
+            description: "Which agent in this department sends it"
+      description: "Handoffs this department sends to others"
+
+    collaboration_matrix:
+      type: object
+      required: false
+      description: "Map of this department's interactions with each other department"
+      fields:
+        "{dept_id}":
+          type: string
+          description: "Description of collaboration with that department"
+
+# ============================================================================
+# SECTION 8: DIRECTORY STRUCTURE
+# ============================================================================
+directory:
+  description: "Expected file system structure for this department"
+  required: true
+  template: |
+    departments/{id}/
+    ├── config.yaml           # This file — department configuration
+    ├── scorecard.md          # KPI scorecard (EOS format)
+    ├── agents/               # NEW agents (source: local) only
+    │   └── {agent-name}.md
+    └── processes/            # SOPs and workflows
+        └── {process-name}.md
+  validation:
+    required_files:
+      - "config.yaml"
+      - "scorecard.md"
+    required_dirs:
+      - "agents/"
+      - "processes/"
+
+# ============================================================================
+# SECTION 9: VALIDATION RULES
+# ============================================================================
+validation:
+  rules:
+    - rule: "department_meta.id must exist in department-definitions.md"
+      severity: BLOCK
+      gate_ref: "department-readiness-checklist.md"
+
+    - rule: "scope.owns must not overlap with other departments"
+      severity: BLOCK
+      gate_ref: "org-constitution.md Principle I"
+
+    - rule: "agents.existing must reference valid AIOS agent IDs"
+      severity: BLOCK
+      gate_ref: "department-readiness-checklist.md"
+
+    - rule: "agents.new with status:active must have quality_score >= 7.0"
+      severity: BLOCK
+      gate_ref: "org-agent-quality-gate.md"
+
+    - rule: "director is required only when total_count >= 3 AND complex workflows exist"
+      severity: WARN
+      gate_ref: "org-constitution.md Principle II"
+
+    - rule: "scorecard must have minimum rocks and metrics counts"
+      severity: WARN
+      gate_ref: "kpi-alignment-checklist.md"
+
+    - rule: "routing.keywords should not significantly overlap with other departments"
+      severity: WARN
+      gate_ref: "department-readiness-checklist.md"
+
+    - rule: "directory structure must match the expected template"
+      severity: BLOCK
+      gate_ref: "department-readiness-checklist.md"
+
+    - rule: "collaboration matrix must be defined for departments that share processes"
+      severity: WARN
+      gate_ref: "org-constitution.md Principle V"
+
+# ============================================================================
+# SECTION 10: SCHEMA METADATA
+# ============================================================================
+schema_meta:
+  version: "1.0.0"
+  created: "2026-02-19"
+  used_by:
+    - "org/templates/department-orchestrator-template.md"
+    - "org/checklists/department-readiness-checklist.md"
+    - "org/tasks/create-department.md"
+    - "org/workflows/department-creation-workflow.yaml"
+  depends_on:
+    - "org/data/department-definitions.md"
+    - "org/data/org-tier-system.md"
+    - "org/schemas/org-agent-schema.yaml"
+    - "org/schemas/kpi-scorecard-schema.yaml"
